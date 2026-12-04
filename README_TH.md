@@ -1,4 +1,4 @@
-# Jet ECU Remap HONDA K-line (PC) — VB.NET
+# Jet ECU Remap (PC) — VB.NET
 
 โปรแกรม PC สำหรับดู/จูน/ดูด/เขียนไฟล์ ECU Honda K-line รถที่ขายในไทย 110–350cc
 

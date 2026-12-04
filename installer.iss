@@ -1,4 +1,4 @@
-; Inno Setup script - Jet ECU Remap HONDA K-line
+; Inno Setup script - Jet ECU Remap
 ; Installs per-user (no admin needed) so the program can write Library/settings next to the exe.
 #ifndef MyVersion
   #define MyVersion "1.0.0"
@@ -6,7 +6,7 @@
 
 [Setup]
 AppId={{6B1E3A52-4C7D-4F0A-9D2B-0A1B2C3D4E5F}
-AppName=Jet ECU Remap HONDA K-line
+AppName=Jet ECU Remap
 AppVersion={#MyVersion}
 VersionInfoVersion={#MyVersion}
 AppPublisher=Priao Tuner

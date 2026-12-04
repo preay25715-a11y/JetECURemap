@@ -1,5 +1,5 @@
 ' ============================================================================
-'  MainForm.vb  -  Jet ECU Remap HONDA K-line (PC)
+'  MainForm.vb  -  Jet ECU Remap (PC)
 '  ส่วนหลัก: แถบหัว, สลับหน้า, เชื่อมต่อ/ค่าสด, Wideband AFR, ตั้งค่า
 '  ส่วนอื่นอยู่ใน MainForm.Dash.vb / MainForm.Tune.vb / MainForm.Read/Write/Tools/Common.vb
 ' ============================================================================
@@ -29,8 +29,7 @@ Public Class TitleLabel
         Using f = Theme.NumFont(18), b As New SolidBrush(Theme.Accent2)
             g.DrawString("Jet ECU Remap", f, b, 0, 2)
         End Using
-        TextRenderer.DrawText(g, "HONDA K-LINE", Theme.UiFont(8, True), New Point(1, 33), Theme.DimC)
-        TextRenderer.DrawText(g, "v" & UpdateService.CurrentVersion.ToString(), Theme.UiFont(8, True), New Point(96, 33), Theme.Accent2)
+        TextRenderer.DrawText(g, "v" & UpdateService.CurrentVersion.ToString(), Theme.UiFont(8, True), New Point(1, 33), Theme.Accent2)
     End Sub
 End Class
 
@@ -90,8 +89,8 @@ Partial Public Class MainForm
     Private wbBuf As String = ""
 
     ' ================================================================== header
-    Private logoPic As New PictureBox With {.Size = New Size(46, 46), .SizeMode = PictureBoxSizeMode.Zoom,
-                                            .BackColor = Theme.Outer, .Margin = New Padding(0, 8, 8, 0)}
+    Private logoPic As New PictureBox With {.Size = New Size(56, 56), .SizeMode = PictureBoxSizeMode.Zoom,
+                                            .BackColor = Theme.Outer, .Margin = New Padding(0, 3, 8, 0)}
     Private topBar As Panel                           ' แถบหัวโปรแกรม
     Private segBar As New SegBar()                    ' แถบ 6 ช่องใต้หัว (ช่องที่สว่าง = หน้าปัจจุบัน)
     Private shell As New ShellPanel With {.Dock = DockStyle.Fill}                 ' กรอบหลักมุมมน (หน้าต่างๆ + แท็บล่าง)
@@ -147,7 +146,7 @@ Partial Public Class MainForm
 
     ' ============================================================== ctor
     Public Sub New()
-        Text = "Jet ECU Remap HONDA K-line"
+        Text = "Jet ECU Remap"
         BackColor = Theme.Outer
         ForeColor = Theme.TextC
         Font = Theme.UiFont(10)

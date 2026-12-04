@@ -52,7 +52,7 @@ Partial Public Class MainForm
     Private Sub InitUpdate()
         Dim v = UpdateService.CurrentVersion.ToString()
         lblUpdCur.Text = "v" & v
-        Text = "Jet ECU Remap HONDA K-line  v" & v
+        Text = "Jet ECU Remap  v" & v
         UpdateHeaderBadge()
         Log("Jet ECU Remap v" & v)
         Dim tm As New System.Windows.Forms.Timer With {.Interval = 7000}

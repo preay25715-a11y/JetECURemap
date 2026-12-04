@@ -179,7 +179,6 @@ Public Class SplashForm
                 g.FillPath(br, path)
             End Using
         End Using
-        TextRenderer.DrawText(g, "HONDA  K-LINE", Theme.NumFont(15), New Rectangle(0, 482, W, 30), Theme.TextC, TextFormatFlags.HorizontalCenter)
 
         ' แถบโหลด
         Dim pr As New RectangleF(60, 548, W - 120, 14)
