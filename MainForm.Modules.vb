@@ -50,7 +50,7 @@ Partial Public Class MainForm
 
         BuildLive()
         ' ---- 05 RESET LAB
-        Dim rst As New NeonFrame With {.Title = "RESET LAB — คืนค่า / ล้างรหัส", .Dock = DockStyle.Fill, .Padding = New Padding(22, 46, 22, 12)}
+        Dim rst As New NeonFrame With {.Title = "DTC — ล้างรหัส / ปลุก ECU", .Dock = DockStyle.Fill, .Padding = New Padding(22, 46, 22, 12)}
         Dim row1 As New FlowLayoutPanel With {.AutoSize = True, .BackColor = Theme.PanelC, .WrapContents = False}
         row1.Controls.AddRange(New Control() {btnRstDtc, btnRstInit})
         Dim note As New Label With {.AutoSize = True, .ForeColor = Theme.DimC, .MaximumSize = New Size(900, 0), .Margin = New Padding(2, 14, 2, 2),

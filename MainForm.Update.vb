@@ -43,7 +43,7 @@ Partial Public Class MainForm
             New Object() {"สถานะ", lblUpdState},
             New Object() {"", chkUpdAuto}}))
         AddHandler btnUpdCheck.Click, Async Sub() Await CheckUpdate(False)
-        AddHandler btnUpdDo.Click, AddressOf OnUpdateDo
+        AddHandler btnUpdDo.Click, Sub() ShowUpdateWindow()
         AddHandler btnUpdLog.Click, Sub() ShowChangelog()
         Return f
     End Function
@@ -78,14 +78,18 @@ Partial Public Class MainForm
     End Function
 
     ' แสดงไฟล์ CHANGELOG_TH.md (ประวัติการแก้ไขแต่ละเวอร์ชัน)
-    Private Sub ShowChangelog()
+    Private Shared Function ReadChangelogText() As String
         Dim txt As String
         Try
             txt = File.ReadAllText(Path.Combine(Application.StartupPath, "CHANGELOG_TH.md"), Encoding.UTF8)
         Catch
             txt = "ไม่พบไฟล์ CHANGELOG_TH.md ข้างตัวโปรแกรม"
         End Try
-        txt = txt.Replace(vbCrLf, vbLf).Replace(vbLf, vbCrLf)
+        Return txt.Replace(vbCrLf, vbLf).Replace(vbLf, vbCrLf)
+    End Function
+
+    Private Sub ShowChangelog()
+        Dim txt = ReadChangelogText()
         Using f As New Form With {.Text = "ประวัติการแก้ไข — v" & UpdateService.CurrentVersion.ToString(), .Width = 780, .Height = 620,
                                   .StartPosition = FormStartPosition.CenterParent, .BackColor = Theme.Bg, .ForeColor = Theme.TextC,
                                   .Padding = New Padding(12)}
@@ -112,26 +116,122 @@ Partial Public Class MainForm
         btnHdrUpd.Invalidate()
     End Sub
 
-    ' ปุ่มอัปเดตที่แถบบน: มีเวอร์ชันใหม่ = เริ่มอัปเดต / นอกนั้น = เช็คเวอร์ชันให้เลย
-    Private Async Sub OnHeaderUpdateClick(sender As Object, e As EventArgs)
-        If updCts IsNot Nothing OrElse updInfo IsNot Nothing Then
-            OnUpdateDo(sender, e)
+    ' ปุ่มอัปเดตที่แถบบน: เปิดหน้าต่างอัปเดต (เช็คเวอร์ชันให้เองตอนเปิด)
+    Private Sub OnHeaderUpdateClick(sender As Object, e As EventArgs)
+        ShowUpdateWindow()
+    End Sub
+
+    ' ------------------------------------------------------------ หน้าต่างอัปเดต (ธีมเดียวกับโปรแกรม)
+    Private updWin As Form = Nothing
+    Private uwVer As Label
+    Private uwState As Label
+    Private uwNotesHdr As Label
+    Private uwNotes As TextBox
+    Private uwBar As NeonProgress
+    Private uwDo As NeonButton
+    Private uwCheck As NeonButton
+
+    Private Function WinAlive() As Boolean
+        Return updWin IsNot Nothing AndAlso Not updWin.IsDisposed
+    End Function
+
+    Private Sub ShowUpdateWindow()
+        If WinAlive() Then
+            updWin.Activate()
             Return
         End If
-        btnHdrUpd.Text = "กำลังเช็ค..."
-        btnHdrUpd.Invalidate()
-        Await CheckUpdate(False)
-        UpdateHeaderBadge()
+        Using f As New Form With {.Text = "อัปเดตโปรแกรม", .ClientSize = New Size(640, 600), .FormBorderStyle = FormBorderStyle.FixedDialog,
+                                  .MaximizeBox = False, .MinimizeBox = False, .ShowInTaskbar = False, .StartPosition = FormStartPosition.CenterParent,
+                                  .BackColor = Theme.Outer, .ForeColor = Theme.TextC, .Padding = New Padding(12)}
+            Dim card As New NeonFrame With {.Title = "⟳  อัปเดตโปรแกรม", .Dock = DockStyle.Fill, .Padding = New Padding(22, 46, 22, 14)}
+            Dim tl As New TableLayoutPanel With {.Dock = DockStyle.Fill, .ColumnCount = 1, .RowCount = 6, .BackColor = Theme.PanelC}
+            tl.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100))
+            tl.RowStyles.Add(New RowStyle(SizeType.AutoSize))
+            tl.RowStyles.Add(New RowStyle(SizeType.AutoSize))
+            tl.RowStyles.Add(New RowStyle(SizeType.AutoSize))
+            tl.RowStyles.Add(New RowStyle(SizeType.Percent, 100))
+            tl.RowStyles.Add(New RowStyle(SizeType.Absolute, 40))
+            tl.RowStyles.Add(New RowStyle(SizeType.AutoSize))
+
+            uwVer = New Label With {.AutoSize = True, .Font = Theme.UiFont(13, True), .ForeColor = Theme.Accent2, .BackColor = Theme.PanelC,
+                                    .Margin = New Padding(0, 2, 0, 6)}
+            uwState = New Label With {.AutoSize = True, .MaximumSize = New Size(570, 0), .Font = Theme.UiFont(11, True), .BackColor = Theme.PanelC,
+                                      .ForeColor = lblUpdState.ForeColor, .Text = FirstLine(lblUpdState.Text), .Margin = New Padding(0, 2, 0, 8)}
+            uwNotesHdr = New Label With {.AutoSize = True, .ForeColor = Theme.DimC, .BackColor = Theme.PanelC, .Margin = New Padding(0, 4, 0, 2)}
+            uwNotes = New TextBox With {.Multiline = True, .ReadOnly = True, .Dock = DockStyle.Fill, .ScrollBars = ScrollBars.Vertical,
+                                        .BackColor = Theme.InputBg, .ForeColor = Theme.TextC, .Font = Theme.UiFont(10.5F),
+                                        .BorderStyle = BorderStyle.None, .Margin = New Padding(0, 2, 0, 6)}
+            uwBar = New NeonProgress With {.Dock = DockStyle.Fill, .Visible = False, .Text = ""}
+            uwDo = New NeonButton With {.Text = "⬇  อัปเดตเดี๋ยวนี้", .Width = 250, .Height = 58, .Primary = True, .Enabled = False}
+            uwCheck = New NeonButton With {.Text = "เช็คอีกครั้ง", .Width = 150, .Height = 58}
+            Dim closeB As New NeonButton With {.Text = "ปิด", .Width = 110, .Height = 58}
+            Dim btns As New FlowLayoutPanel With {.AutoSize = True, .WrapContents = False, .BackColor = Theme.PanelC, .Margin = New Padding(0)}
+            btns.Controls.AddRange(New Control() {uwDo, uwCheck, closeB})
+
+            tl.Controls.Add(uwVer, 0, 0)
+            tl.Controls.Add(uwState, 0, 1)
+            tl.Controls.Add(uwNotesHdr, 0, 2)
+            tl.Controls.Add(uwNotes, 0, 3)
+            tl.Controls.Add(uwBar, 0, 4)
+            tl.Controls.Add(btns, 0, 5)
+            card.Controls.Add(tl)
+            f.Controls.Add(card)
+
+            AddHandler uwDo.Click, AddressOf OnUpdateDo
+            AddHandler uwCheck.Click, Async Sub() Await CheckUpdate(False)
+            AddHandler closeB.Click, Sub() f.Close()
+            AddHandler f.FormClosing, Sub(s2, e2) If updCts IsNot Nothing Then updCts.Cancel()
+            AddHandler f.Shown, Async Sub()
+                                    If updInfo Is Nothing AndAlso Not updChecking AndAlso updCts Is Nothing Then
+                                        Await CheckUpdate(False)
+                                    End If
+                                End Sub
+            updWin = f
+            RefreshUpdateWindow()
+            Try
+                f.ShowDialog(Me)
+            Finally
+                updWin = Nothing
+            End Try
+        End Using
+    End Sub
+
+    ' ข้อความบรรทัดแรก (ในหน้าต่างอัปเดตแสดงหมายเหตุแยกกล่องต่างหาก)
+    Private Shared Function FirstLine(t As String) As String
+        If t Is Nothing Then Return ""
+        Return t.Replace(vbCrLf, vbLf).Split(New Char() {ChrW(10)})(0)
+    End Function
+
+    ' อัปเดตหน้าตาหน้าต่างให้ตรงกับสถานะ (เวอร์ชันใหม่ / หมายเหตุ / ปุ่ม)
+    Private Sub RefreshUpdateWindow()
+        If Not WinAlive() Then Return
+        Dim cur = "v" & UpdateService.CurrentVersion.ToString()
         If updInfo IsNot Nothing Then
-            OnUpdateDo(sender, e)
+            uwVer.Text = $"ใช้อยู่ {cur}   →   ล่าสุด v{updInfo.VersionText}"
+            uwNotesHdr.Text = $"มีอะไรใหม่ใน v{updInfo.VersionText}"
+            Dim n = If(String.IsNullOrWhiteSpace(updInfo.Notes), "(ไม่มีหมายเหตุ)", updInfo.Notes.Trim())
+            uwNotes.Text = n.Replace("**", "").Replace("`", "").Replace(vbCrLf, vbLf).Replace(vbLf, vbCrLf)
         Else
-            MessageBox.Show(Me, lblUpdState.Text, "อัปเดตโปรแกรม")
+            uwVer.Text = $"ใช้อยู่ {cur}"
+            uwNotesHdr.Text = "ประวัติการแก้ไข"
+            uwNotes.Text = ReadChangelogText().Replace("**", "").Replace("`", "")
         End If
+        uwNotes.Select(0, 0)
+        Dim downloading = (updCts IsNot Nothing)
+        uwDo.Text = If(downloading, "ยกเลิกดาวน์โหลด", "⬇  อัปเดตเดี๋ยวนี้")
+        uwDo.Enabled = downloading OrElse (updInfo IsNot Nothing AndAlso Not updChecking)
+        uwCheck.Enabled = Not updChecking AndAlso Not downloading
+        uwBar.Visible = downloading
+        uwDo.Invalidate() : uwCheck.Invalidate()
     End Sub
 
     Private Sub SetUpd(txt As String, c As Color)
         lblUpdState.Text = txt
         lblUpdState.ForeColor = c
+        If WinAlive() Then
+            uwState.Text = FirstLine(txt)
+            uwState.ForeColor = c
+        End If
     End Sub
 
     ' silent = เช็คเงียบตอนเปิดโปรแกรม (ไม่ขึ้น error ที่หน้าจอ แค่เขียน Log)
@@ -149,9 +249,9 @@ Partial Public Class MainForm
                 updInfo = info
                 btnUpdDo.Enabled = True
                 Dim n = If(String.IsNullOrWhiteSpace(info.Notes), "", vbCrLf & FirstLines(info.Notes, 4))
-                SetUpd($"มีเวอร์ชันใหม่ v{info.VersionText} — กด 'อัปเดตเดี๋ยวนี้'{n}", Theme.Good)
-                Log("พบเวอร์ชันใหม่ v" & info.VersionText & " (ตั้งค่า → อัปเดตโปรแกรม)")
-                If silent AndAlso Not busy Then SetState("มีเวอร์ชันใหม่ v" & info.VersionText & " — ไปที่ ตั้งค่า → อัปเดตโปรแกรม", Theme.Warn)
+                SetUpd($"มีเวอร์ชันใหม่ v{info.VersionText} — กดอัปเดตเดี๋ยวนี้ได้เลย{n}", Theme.Good)
+                Log("พบเวอร์ชันใหม่ v" & info.VersionText & " (กดปุ่มอัปเดตที่แถบบน)")
+                If silent AndAlso Not busy Then SetState("มีเวอร์ชันใหม่ v" & info.VersionText & " — กดปุ่มอัปเดตที่แถบบน", Theme.Warn)
             Else
                 updInfo = Nothing
                 btnUpdDo.Enabled = False
@@ -171,6 +271,7 @@ Partial Public Class MainForm
         Finally
             updChecking = False
             btnUpdCheck.Enabled = True
+            RefreshUpdateWindow()
         End Try
     End Function
 
@@ -180,6 +281,11 @@ Partial Public Class MainForm
         Dim key As Integer = If(pct >= 0, pct, CInt(done \ 1048576L))
         If key = updLastPct Then Return
         updLastPct = key
+        If WinAlive() AndAlso pct >= 0 Then
+            uwBar.Value = pct / 100.0
+            uwBar.Text = pct & "%"
+            uwBar.Invalidate()
+        End If
         If pct >= 0 Then
             SetUpd($"กำลังดาวน์โหลด {pct}%  ({done / 1048576.0:0.0} / {total / 1048576.0:0.0} MB)", Theme.Accent2)
         Else
@@ -194,21 +300,21 @@ Partial Public Class MainForm
         End If
         If updInfo Is Nothing Then Return
         If EcuBusyForUpdate() Then
-            MessageBox.Show(Me, "กำลังทำงานกับ ECU อยู่ (อ่าน/ดูด/อัด) — ห้ามอัปเดตตอนนี้ รอให้งานเสร็จก่อนแล้วกดใหม่", "อัปเดตโปรแกรม")
+            SetUpd("กำลังทำงานกับ ECU อยู่ (อ่าน/ดูด/อัด) — ห้ามอัปเดตตอนนี้ รอให้งานเสร็จก่อนแล้วกดใหม่", Theme.Warn)
             Return
         End If
         Dim info = updInfo
-        Dim ask = $"อัปเดตเป็นเวอร์ชัน v{info.VersionText} ไหม?" & vbCrLf & vbCrLf &
-                  "โปรแกรมจะดาวน์โหลดตัวติดตั้ง ปิดตัวเอง แล้วติดตั้งทับให้อัตโนมัติ" & vbCrLf &
-                  "ไฟล์ในคลัง การตั้งค่า และ License จะไม่หาย" & vbCrLf &
-                  If(String.IsNullOrWhiteSpace(info.Notes), "", vbCrLf & "มีอะไรใหม่:" & vbCrLf & info.Notes.Trim())
-        If MessageBox.Show(Me, ask, "อัปเดตโปรแกรม", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
 
         Dim cts As New CancellationTokenSource(TimeSpan.FromMinutes(30))
         updCts = cts
         updLastPct = -2
         btnUpdDo.Text = "ยกเลิกดาวน์โหลด"
         btnUpdCheck.Enabled = False
+        If WinAlive() Then
+            uwBar.Value = 0
+            uwBar.Text = "0%"
+        End If
+        RefreshUpdateWindow()
         Dim setupPath As String = Nothing
         Try
             SetUpd("กำลังดาวน์โหลด 0%...", Theme.Accent2)
@@ -222,6 +328,7 @@ Partial Public Class MainForm
             updCts = Nothing
             btnUpdDo.Text = "อัปเดตเดี๋ยวนี้"
             btnUpdCheck.Enabled = True
+            RefreshUpdateWindow()
         End Try
         If setupPath Is Nothing Then Return
         If EcuBusyForUpdate() Then

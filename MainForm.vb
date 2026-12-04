@@ -106,7 +106,7 @@ Partial Public Class MainForm
     Private navK As New NavTab With {.Text = "เขียนรอมหลัก", .EnText = "ECU FLASH  ·  K-LINE", .Selected = True}
     Private navRom As New NavTab With {.Text = "ดึงรอม & นิรภัย", .EnText = "ROM & LOCK"}
     Private btnDash As New NavTab With {.Text = "สแกนวิเคราะห์", .EnText = "SMART DIAG"}
-    Private navReset As New NavTab With {.Text = "คืนค่าโรงงาน", .EnText = "RESET LAB", .Glow = Theme.Bad}
+    Private navReset As New NavTab With {.Text = "DTC", .EnText = "DTC", .Glow = Theme.Bad}
     Private navKey As New NavTab With {.Text = "รีโมท & คลังรหัส", .EnText = "KEY & DATA"}
     Private btnTune As New NavTab With {.Text = "-", .EnText = "-"}
     Private btnSet As New NavTab With {.Text = "ตั้งค่า", .EnText = "SETTINGS"}
