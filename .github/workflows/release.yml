@@ -3,7 +3,7 @@ name: Build and Release Jet ECU Remap
 # วิธีปล่อยเวอร์ชันใหม่: แก้เลข <Version> ใน HondaKLineFlasher.vbproj (+ เขียนหัวข้อ "## vX.Y.Z" ใน CHANGELOG_TH.md)
 # แล้ว push ขึ้น branch main  ->  ถ้ายังไม่มี Release ของเลขนั้น จะ build ตัวติดตั้ง + ออก Release vX.Y.Z ให้เอง
 # ถ้ามี Release เลขนี้อยู่แล้ว (push อย่างอื่น เช่นแก้ README) จะข้าม ไม่ build ซ้ำ
-# push ขึ้น branch อื่น = build ตรวจว่าคอมไพล์ผ่านเท่านั้น ไม่ออก Release
+# push ขึ้น branch อื่น = build ตรวจว่าคอมไพล์ + สร้างตัวติดตั้งผ่านเท่านั้น ไม่ออก Release
 on:
   push:
     branches: ['**']
@@ -63,12 +63,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "dotnet publish ล้มเหลว" }
 
       - name: Install Inno Setup
-        if: steps.ver.outputs.mode == 'release'
+        if: steps.ver.outputs.mode != 'skip'
         shell: pwsh
         run: choco install innosetup -y --no-progress
 
       - name: Build installer + SHA-256
-        if: steps.ver.outputs.mode == 'release'
+        if: steps.ver.outputs.mode != 'skip'
         shell: pwsh
         run: |
           $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
