@@ -1,0 +1,91 @@
+name: Build and Release Jet ECU Remap
+
+# วิธีปล่อยเวอร์ชันใหม่: แก้เลข <Version> ใน HondaKLineFlasher.vbproj (+ เขียนหัวข้อ "## vX.Y.Z" ใน CHANGELOG_TH.md)
+# แล้ว push ขึ้น branch main  ->  ถ้ายังไม่มี Release ของเลขนั้น จะ build ตัวติดตั้ง + ออก Release vX.Y.Z ให้เอง
+# ถ้ามี Release เลขนี้อยู่แล้ว (push อย่างอื่น เช่นแก้ README) จะข้าม ไม่ build ซ้ำ
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read version and check for an existing release
+        id: ver
+        shell: bash
+        run: |
+          VER=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' HondaKLineFlasher.vbproj | head -1 | tr -d '[:space:]')
+          if [ -z "$VER" ]; then
+            echo "ไม่พบ <Version> ใน HondaKLineFlasher.vbproj"
+            exit 1
+          fi
+          echo "ver=$VER" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VER" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release v$VER มีอยู่แล้ว - ข้าม (แก้เลข Version ถ้าจะออกตัวใหม่)"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "จะออก Release v$VER"
+          fi
+
+      - name: Setup .NET 8
+        if: steps.ver.outputs.exists == 'false'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish (self-contained, single file)
+        if: steps.ver.outputs.exists == 'false'
+        shell: pwsh
+        run: |
+          dotnet publish HondaKLineFlasher.vbproj -c Release -r win-x86 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish_out
+          if ($LASTEXITCODE -ne 0) { throw "dotnet publish ล้มเหลว" }
+
+      - name: Install Inno Setup
+        if: steps.ver.outputs.exists == 'false'
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Build installer + SHA-256
+        if: steps.ver.outputs.exists == 'false'
+        shell: pwsh
+        run: |
+          $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { throw "ไม่พบ Inno Setup (ISCC.exe)" }
+          & $iscc "/DMyVersion=${{ steps.ver.outputs.ver }}" installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC ล้มเหลว" }
+          $f = "installer\JetECURemap_Setup.exe"
+          if (-not (Test-Path $f)) { throw "ไม่พบ $f" }
+          $h = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
+          Set-Content -Path "$f.sha256" -Value $h -NoNewline -Encoding ascii
+          Write-Host "SHA-256: $h"
+
+      - name: Release notes from CHANGELOG_TH.md
+        if: steps.ver.outputs.exists == 'false'
+        shell: bash
+        run: |
+          VER="${{ steps.ver.outputs.ver }}"
+          awk -v h="## v$VER " 'index($0,h)==1{f=1;next} /^## /{if(f)exit} f' CHANGELOG_TH.md > notes.md || true
+          if [ ! -s notes.md ]; then echo "Jet ECU Remap v$VER" > notes.md; fi
+          cat notes.md
+
+      - name: Create GitHub release
+        if: steps.ver.outputs.exists == 'false'
+        shell: bash
+        run: |
+          VER="${{ steps.ver.outputs.ver }}"
+          gh release create "v$VER" "installer/JetECURemap_Setup.exe" "installer/JetECURemap_Setup.exe.sha256" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Jet ECU Remap v$VER" --notes-file notes.md --latest

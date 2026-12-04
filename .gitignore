@@ -1,0 +1,8 @@
+bin/
+obj/
+publish_out/
+installer/
+*.zip
+*.user
+.vs/
+notes.md
