@@ -33,12 +33,12 @@ Partial Public Class MainForm
     Private lblAutoOffsets As New Label With {.AutoSize = True, .ForeColor = Theme.Accent2, .Font = Theme.UiFont(11, True), .Text = "เริ่มเขียน / Checksum: โปรแกรมหาให้เองเมื่อเลือกไฟล์"}
     Private txtStart As TextBox = DarkText("auto", 90)
     Private txtCkFlash As TextBox = DarkText("", 100)
-    Private btnWriteGo As New NeonButton With {.Text = "⚡ อัดไฟล์ลง ECU", .Width = 240, .Height = 52, .Glow = Theme.Bad, .Enabled = False}
+    Private btnWriteGo As New NeonButton With {.Text = "⬆  อัดไฟล์ ECU", .Width = 330, .Height = 64, .Primary = True, .Enabled = False}
     Private btnFix As New NeonButton With {.Text = "แก้ Checksum ไฟล์นี้", .Width = 200, .Height = 52}
 
     ' การ์ด "อัดไฟล์" (วางในหน้า FLASH ที่ BuildKline) — คลังไฟล์ใช้ร่วมกับการ์ดดูดไฟล์
     Private Sub BuildWrite()
-        fWriteCard = New NeonFrame With {.Title = "⚡  อัดไฟล์ลง ECU (WRITE)", .Dock = DockStyle.Fill, .Padding = New Padding(18, 46, 18, 10)}
+        fWriteCard = New NeonFrame With {.Title = "⬆  อัดไฟล์เข้า ECU (WRITE)", .Dock = DockStyle.Fill, .Padding = New Padding(18, 46, 18, 10)}
 
         Dim steps As New FlowLayoutPanel With {.AutoSize = True, .BackColor = Theme.PanelC, .WrapContents = False, .Margin = New Padding(0)}
         For Each t In New String() {"① ต่อ ECU", "② อ่านกล่อง", "③ เลือกไฟล์", "④ เช็คลิสต์"}
@@ -57,12 +57,7 @@ Partial Public Class MainForm
         advRow2.Controls.Add(New Label With {.Text = "ตำแหน่ง Checksum (hex)", .AutoSize = True, .ForeColor = Theme.DimC, .Margin = New Padding(0, 15, 4, 0)})
         advRow2.Controls.Add(txtCkFlash)
 
-        ' ปุ่มอัด + วงกลม ENTER
-        ringWrite.Size = New Size(76, 76)
-        ringWrite.Margin = New Padding(6, 0, 0, 0)
-        btnWriteGo.Height = 60
-        Dim goRow As New FlowLayoutPanel With {.AutoSize = True, .BackColor = Theme.PanelC, .WrapContents = False, .Margin = New Padding(0)}
-        goRow.Controls.AddRange(New Control() {btnWriteGo, ringWrite})
+        ' ปุ่มอัดไฟล์: ปุ่มหลักสีน้ำเงินปุ่มเดียวเหมือนการ์ดดูดไฟล์ (ตัดวงกลมแดง "อัด/ENTER" ออก)
         Dim cancelW As New NeonButton With {.Text = "ยกเลิก (ก่อนเริ่มเขียน)", .Width = 220, .Height = 44, .Glow = Theme.Warn}
         AddHandler cancelW.Click, Sub() If opCts IsNot Nothing Then opCts.Cancel()
 
@@ -82,7 +77,7 @@ Partial Public Class MainForm
         AddHandler chkAdv.CheckedChanged, Sub() adv.Visible = chkAdv.Checked
 
         fWriteCard.Controls.Add(VBox(steps, lblFileName, lblFileInfo, lblBinId, lblMatch,
-                                     chkSafe1, chkSafe2, chkSafe3, lblAutoOffsets, goRow, cancelW, chkAdv, adv))
+                                     chkSafe1, chkSafe2, chkSafe3, lblAutoOffsets, btnWriteGo, cancelW, chkAdv, adv))
 
         txtCkFlash.Text = txtCkOffset.Text
         AddHandler txtCkFlash.TextChanged, Sub() txtCkOffset.Text = txtCkFlash.Text
