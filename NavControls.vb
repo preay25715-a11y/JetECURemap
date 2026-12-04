@@ -1,5 +1,6 @@
 ' ============================================================================
-'  NavControls.vb  -  คอนโทรลใหม่: NavTab (แถบเมนูซ้าย), InfoStrip (แถบข้อมูลกล่อง), RingButton (ปุ่มวงกลม ENTER)
+'  NavControls.vb  -  NavTab (แท็บเมนูแถบล่างแบบ Jet Honda App), SegBar (แถบ 6 ช่องใต้หัว), ShellPanel/TabBarPanel (กรอบหลักมุมมน),
+'                    InfoStrip (แถบข้อมูลกล่อง), RingButton (ปุ่มวงกลม ENTER)
 ' ============================================================================
 Option Explicit On
 Option Strict Off
@@ -8,17 +9,18 @@ Imports System.Drawing
 Imports System.Drawing.Drawing2D
 Imports System.Windows.Forms
 
-' ---------------------------------------------------------------- แท็บเมนูด้านซ้าย
+' ---------------------------------------------------------------- แท็บเมนูแถบล่าง (แบบแอป)
 Public Class NavTab
     Inherits NeonButton
 
-    Public Property Num As String = ""          ' ว่าง = ไม่แสดงเลขหน้าชื่อเมนู
-    Public Property EnText As String = ""
+    Public Property Num As String = ""          ' เลิกใช้แล้ว (คงไว้ให้โค้ดเดิมคอมไพล์ได้)
+    Public Property EnText As String = ""       ' ชื่ออังกฤษ ไม่แสดงบนแท็บ (แสดงเป็นคำใบ้เมื่อชี้เมาส์)
     Private hov As Boolean
 
     Public Sub New()
-        Size = New Size(214, 58)
-        Margin = New Padding(3)
+        Size = New Size(180, 56)
+        Margin = New Padding(5, 10, 5, 8)
+        Font = Theme.UiFont(12.5F, True)
     End Sub
 
     Protected Overrides Sub OnMouseEnter(e As EventArgs)
@@ -31,32 +33,134 @@ Public Class NavTab
     Protected Overrides Sub OnPaint(e As PaintEventArgs)
         Dim g = e.Graphics
         Theme.Smooth(g)
-        g.Clear(BackColor)
+        g.Clear(Theme.Under(Me))
         Dim gc = If(Glow.IsEmpty, Theme.Accent, Glow)
         Dim r As New RectangleF(3, 3, Width - 7, Height - 7)
-        Dim fill = If(Selected, Color.FromArgb(85, gc), If(hov, Color.FromArgb(35, gc), Theme.PanelC))
-        Using b As New SolidBrush(fill)
-            Using p = Theme.RoundRect(r, 10)
+        If r.Width < 20 OrElse r.Height < 20 Then Return
+        Dim rad As Single = Math.Min(18.0F, r.Height / 2)
+        Dim baseTxt As Color = Color.FromArgb(142, 166, 207)
+        Dim txt As Color = baseTxt
+        If Selected Then
+            Theme.DrawSoftGlow(g, r, rad, gc)
+            Using b As New SolidBrush(Color.FromArgb(11, 26, 51))
+                Using p = Theme.RoundRect(r, rad)
+                    g.FillPath(b, p)
+                End Using
+            End Using
+            Using pen As New Pen(gc, 2.0F)
+                Using p = Theme.RoundRect(r, rad)
+                    g.DrawPath(pen, p)
+                End Using
+            End Using
+            txt = Color.White
+        Else
+            If hov Then
+                Using b As New SolidBrush(Color.FromArgb(26, gc))
+                    Using p = Theme.RoundRect(r, rad)
+                        g.FillPath(b, p)
+                    End Using
+                End Using
+            End If
+            If Not Glow.IsEmpty Then txt = Theme.Mix(baseTxt, Glow, 0.55)
+            If hov Then txt = Theme.Mix(txt, Color.White, 0.6)
+        End If
+        TextRenderer.DrawText(g, Text, Font, Rectangle.Round(r), txt,
+                              TextFormatFlags.HorizontalCenter Or TextFormatFlags.VerticalCenter Or TextFormatFlags.EndEllipsis)
+    End Sub
+End Class
+
+' ---------------------------------------------------------------- แถบ 6 ช่องใต้หัวโปรแกรม (ช่องที่ติดสว่าง = หน้าปัจจุบัน)
+Public Class SegBar
+    Inherits DbControl
+
+    Public Property Count As Integer = 6
+    Private idx As Integer = 0
+    Public Property Index As Integer
+        Get
+            Return idx
+        End Get
+        Set(v As Integer)
+            idx = v
+            Invalidate()
+        End Set
+    End Property
+
+    Public Sub New()
+        Height = 22
+        Dock = DockStyle.Top
+        BackColor = Theme.Outer
+    End Sub
+
+    Protected Overrides Sub OnPaint(e As PaintEventArgs)
+        Dim g = e.Graphics
+        Theme.Smooth(g)
+        g.Clear(BackColor)
+        If Count < 1 Then Return
+        Dim gap As Single = 8.0F
+        Dim x0 As Single = 12.0F
+        Dim w As Single = (Width - 2 * x0 - gap * (Count - 1)) / Count
+        If w < 4 Then Return
+        For i = 0 To Count - 1
+            Dim rc As New RectangleF(x0 + i * (w + gap), 8, w, 7)
+            If i = idx Then
+                Theme.DrawSoftGlow(g, rc, 3.5F, Theme.Accent)
+                Using b As New SolidBrush(Theme.Accent)
+                    Using p = Theme.RoundRect(rc, 3.5F)
+                        g.FillPath(b, p)
+                    End Using
+                End Using
+            Else
+                Using b As New SolidBrush(Color.FromArgb(19, 38, 68))
+                    Using p = Theme.RoundRect(rc, 3.5F)
+                        g.FillPath(b, p)
+                    End Using
+                End Using
+            End If
+        Next
+    End Sub
+End Class
+
+' ---------------------------------------------------------------- กรอบหลักมุมมน (ใส่หน้าต่างๆ + แถบแท็บล่างไว้ข้างใน)
+Public Class ShellPanel
+    Inherits Panel
+
+    Public Sub New()
+        DoubleBuffered = True
+        ResizeRedraw = True
+        BackColor = Theme.Outer
+        Padding = New Padding(9)
+    End Sub
+
+    Protected Overrides Sub OnPaint(e As PaintEventArgs)
+        Dim g = e.Graphics
+        Theme.Smooth(g)
+        g.Clear(BackColor)
+        Dim r As New RectangleF(1, 1, Width - 3, Height - 3)
+        If r.Width < 40 OrElse r.Height < 40 Then Return
+        Using b As New SolidBrush(Theme.Bg)
+            Using p = Theme.RoundRect(r, 22)
                 g.FillPath(b, p)
             End Using
         End Using
-        Theme.DrawGlowBorder(g, r, 10, If(Selected, gc, Color.FromArgb(60, gc)))
-        If Not String.IsNullOrEmpty(Num) Then
-            Using f = Theme.NumFont(15), b As New SolidBrush(If(Selected, Color.White, gc))
-                g.DrawString(Num, f, b, r.X + 10, r.Y + (r.Height - 26) / 2)
-            End Using
-        End If
-        Dim tx As Single = If(String.IsNullOrEmpty(Num), 16, 52)
-        Using f1 = Theme.UiFont(12, True), f2 = Theme.UiFont(8.5F), b1 As New SolidBrush(Theme.TextC), b2 As New SolidBrush(Theme.DimC)
-            g.DrawString(Text, f1, b1, r.X + tx, r.Y + 6)
-            g.DrawString(EnText, f2, b2, r.X + tx + 1, r.Y + 30)
+        Theme.DrawGlowBorder(g, r, 22, Theme.LineC)
+    End Sub
+End Class
+
+' แถบแท็บล่าง: พื้นเดียวกับกรอบหลัก มีเส้นคั่นด้านบน
+Public Class TabBarPanel
+    Inherits Panel
+
+    Public Sub New()
+        DoubleBuffered = True
+        ResizeRedraw = True
+        BackColor = Theme.Bg
+    End Sub
+
+    Protected Overrides Sub OnPaint(e As PaintEventArgs)
+        MyBase.OnPaint(e)
+        Using pen As New Pen(Theme.LineC, 1.5F)
+            e.Graphics.DrawLine(pen, 4, 1, Width - 4, 1)
         End Using
-        If Selected Then
-            Using pn As New Pen(Color.White, 2)
-                g.DrawLine(pn, r.Right - 16, r.Y + r.Height / 2 - 6, r.Right - 10, r.Y + r.Height / 2)
-                g.DrawLine(pn, r.Right - 10, r.Y + r.Height / 2, r.Right - 16, r.Y + r.Height / 2 + 6)
-            End Using
-        End If
     End Sub
 End Class
 
@@ -92,15 +196,15 @@ Public Class InfoStrip
         g.Clear(BackColor)
         Dim r As New RectangleF(2, 4, Width - 5, Height - 9)
         Using b As New SolidBrush(Theme.PanelC)
-            Using p = Theme.RoundRect(r, 9)
+            Using p = Theme.RoundRect(r, 14)
                 g.FillPath(b, p)
             End Using
         End Using
-        Theme.DrawGlowBorder(g, r, 9, Color.FromArgb(90, Theme.Accent))
+        Theme.DrawGlowBorder(g, r, 14, Theme.LineC)
         Dim n = titles.Length
         Dim w = r.Width / n
         Using f1 = Theme.UiFont(9), f2 = Theme.NumFont(12.5F), b1 As New SolidBrush(Theme.DimC), b2 As New SolidBrush(Theme.TextC),
-              pn As New Pen(Color.FromArgb(50, Theme.Accent))
+              pn As New Pen(Theme.LineC)
             For i = 0 To n - 1
                 Dim x = r.X + i * w
                 If i > 0 Then g.DrawLine(pn, x, r.Y + 8, x, r.Bottom - 8)

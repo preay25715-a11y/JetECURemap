@@ -539,17 +539,17 @@ Partial Public Class MainForm
             .AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
             .BackgroundColor = Theme.PanelC
             .BorderStyle = BorderStyle.None
-            .GridColor = Color.FromArgb(30, 44, 70)
+            .GridColor = Theme.LineC
             .EnableHeadersVisualStyles = False
             .ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing
             .ColumnHeadersHeight = 34
-            .ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(18, 30, 54)
+            .ColumnHeadersDefaultCellStyle.BackColor = Theme.Panel2C
             .ColumnHeadersDefaultCellStyle.ForeColor = Theme.Accent2
             .ColumnHeadersDefaultCellStyle.Font = Theme.UiFont(10, True)
             .DefaultCellStyle.BackColor = Theme.PanelC
             .DefaultCellStyle.ForeColor = Theme.TextC
             .DefaultCellStyle.Font = Theme.UiFont(10)
-            .DefaultCellStyle.SelectionBackColor = Color.FromArgb(0, 90, 120)
+            .DefaultCellStyle.SelectionBackColor = Color.FromArgb(18, 48, 96)
             .DefaultCellStyle.SelectionForeColor = Color.White
             .RowTemplate.Height = 28
         End With

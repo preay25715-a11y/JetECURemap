@@ -297,12 +297,12 @@ Partial Public Class MainForm
             g.FillRectangle(b, e.Bounds)
         End Using
         Dim r As New RectangleF(e.Bounds.X + 4, e.Bounds.Y + 4, e.Bounds.Width - 9, e.Bounds.Height - 8)
-        Using b As New SolidBrush(If(sel, Color.FromArgb(60, Theme.Accent), Theme.Panel2C))
-            Using p = Theme.RoundRect(r, 10)
+        Using b As New SolidBrush(If(sel, Color.FromArgb(15, 36, 71), Theme.ItemBg))
+            Using p = Theme.RoundRect(r, 14)
                 g.FillPath(b, p)
             End Using
         End Using
-        If sel Then Theme.DrawGlowBorder(g, r, 10, Theme.Accent2)
+        Theme.DrawGlowBorder(g, r, 14, If(sel, Theme.Accent, Theme.LineC))
         ' เก็บผลรวมไว้ตามไฟล์+เวลาแก้ไข (เดิมอ่านไฟล์ทั้งก้อนซ้ำทุกครั้งที่วาดรายการ ทำให้หน้าจอกระตุก)
         Dim sumKey = fi.FullName & "|" & fi.Length & "|" & fi.LastWriteTimeUtc.Ticks
         Dim sumTxt As String = Nothing

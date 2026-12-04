@@ -19,7 +19,7 @@ Partial Public Class MainForm
     Private lblReadModel As New Label With {.AutoSize = True, .Font = Theme.UiFont(18, True), .ForeColor = Theme.TextC, .Text = "ยังไม่ทราบรุ่น"}
     Private lblReadBatt As New Label With {.AutoSize = True, .Font = Theme.NumFont(14), .ForeColor = Theme.Good, .Text = "แบตเตอรี่: --"}
     Private btnReadId As New NeonButton With {.Text = "อ่านข้อมูลกล่องใหม่", .Width = 220, .Height = 52}
-    Private btnReadGo As New NeonButton With {.Text = "⬇  ดูดไฟล์ ECU", .Width = 300, .Height = 64, .Selected = True}
+    Private btnReadGo As New NeonButton With {.Text = "⬇  ดูดไฟล์ ECU", .Width = 300, .Height = 64, .Primary = True}
     Private txtUnlock As TextBox = DarkText("", 340)
     Private lblReadState As New Label With {.AutoSize = True, .Font = Theme.UiFont(12, True), .ForeColor = Theme.DimC, .MaximumSize = New Size(700, 0),
                                             .Text = "ยังไม่ได้เชื่อมต่อ — กด 'ดูดไฟล์ ECU' ได้เลย โปรแกรมจะหาสายและต่อ ECU ให้เอง", .Margin = New Padding(3, 0, 3, 8)}

@@ -19,28 +19,22 @@ Imports System.Drawing.Drawing2D
 Public Class TitleLabel
     Inherits DbControl
     Public Sub New()
-        Size = New Size(270, 62)
-        Margin = New Padding(4, 2, 14, 0)
+        Size = New Size(236, 54)
+        Margin = New Padding(0, 6, 0, 0)
     End Sub
     Protected Overrides Sub OnPaint(e As PaintEventArgs)
         Dim g = e.Graphics
         Theme.Smooth(g)
-        g.Clear(BackColor)
-        Using f = Theme.NumFont(20), path As New GraphicsPath()
-            path.AddString("Jet ECU Remap", f.FontFamily, CInt(FontStyle.Regular), 30, New PointF(0, 4), StringFormat.GenericDefault)
-            Using glow As New Pen(Color.FromArgb(60, Theme.Accent), 6)
-                g.DrawPath(glow, path)
-            End Using
-            Using br As New LinearGradientBrush(New Rectangle(0, 0, Width, 40), Theme.Accent, Theme.Accent2, 0.0F)
-                g.FillPath(br, path)
-            End Using
+        g.Clear(Theme.Under(Me))
+        Using f = Theme.NumFont(18), b As New SolidBrush(Theme.Accent2)
+            g.DrawString("Jet ECU Remap", f, b, 0, 2)
         End Using
-        TextRenderer.DrawText(g, "HONDA  K-LINE", Theme.NumFont(10.5F), New Point(3, 40), Theme.TextC)
-        TextRenderer.DrawText(g, "v" & UpdateService.CurrentVersion.ToString(), Theme.NumFont(10.5F), New Point(160, 40), Theme.Accent2)
+        TextRenderer.DrawText(g, "HONDA K-LINE", Theme.UiFont(8, True), New Point(1, 33), Theme.DimC)
+        TextRenderer.DrawText(g, "v" & UpdateService.CurrentVersion.ToString(), Theme.UiFont(8, True), New Point(96, 33), Theme.Accent2)
     End Sub
 End Class
 
-' กรอบหัวข้อเรืองแสง (ใส่คอนโทรลข้างในได้)
+' กรอบการ์ดมีหัวข้อ (ใส่คอนโทรลข้างในได้) — ขอบเส้นเรียบมุมมนแบบแอป
 Public Class NeonFrame
     Inherits Panel
     Public Property Title As String = ""
@@ -56,13 +50,13 @@ Public Class NeonFrame
         Dim g = e.Graphics
         Theme.Smooth(g)
         g.Clear(BackColor)
-        Dim r As New RectangleF(5, 5, Width - 11, Height - 11)
+        Dim r As New RectangleF(4, 4, Width - 9, Height - 9)
         Using b As New SolidBrush(Theme.PanelC)
-            Using p = Theme.RoundRect(r, 14)
+            Using p = Theme.RoundRect(r, 20)
                 g.FillPath(b, p)
             End Using
         End Using
-        Theme.DrawGlowBorder(g, r, 14, If(Glow.IsEmpty, Theme.Accent, Glow))
+        Theme.DrawGlowBorder(g, r, 20, If(Glow.IsEmpty, Theme.LineC, Theme.Mix(Theme.LineC, Glow, 0.8)))
         If Title <> "" Then
             TextRenderer.DrawText(g, Title, Theme.UiFont(14, True), New Point(20, 16), Theme.TextC)
         End If
@@ -96,13 +90,19 @@ Partial Public Class MainForm
     Private wbBuf As String = ""
 
     ' ================================================================== header
-    Private logoPic As New PictureBox With {.Size = New Size(66, 66), .SizeMode = PictureBoxSizeMode.Zoom,
-                                            .BackColor = Theme.Bg, .Margin = New Padding(8, 2, 6, 0)}
+    Private logoPic As New PictureBox With {.Size = New Size(46, 46), .SizeMode = PictureBoxSizeMode.Zoom,
+                                            .BackColor = Theme.Outer, .Margin = New Padding(0, 8, 8, 0)}
+    Private topBar As Panel                           ' แถบหัวโปรแกรม
+    Private segBar As New SegBar()                    ' แถบ 6 ช่องใต้หัว (ช่องที่สว่าง = หน้าปัจจุบัน)
+    Private shell As New ShellPanel()                 ' กรอบหลักมุมมน (หน้าต่างๆ + แท็บล่าง)
+    Private tabBar As TabBarPanel                     ' แท็บเมนูแถบล่าง
+    Private lblClock As New Label With {.AutoSize = True, .Font = Theme.NumFont(15), .ForeColor = Color.FromArgb(199, 214, 239),
+                                        .BackColor = Theme.Outer, .Text = DateTime.Now.ToString("HH:mm"), .Margin = New Padding(10, 14, 6, 0)}
     Private titleCtl As New TitleLabel()
-    Private pillConn As New StatusPill With {.Text = "OFFLINE", .DotColor = Theme.Bad}
-    Private pillLive As New StatusPill With {.Text = "ECU LIVE", .DotColor = Theme.DimC}
-    Private pillAfr As New StatusPill With {.Text = "AFR", .DotColor = Theme.DimC, .Width = 90}
-    Private btnConnect As New NeonButton With {.Text = "เชื่อมต่อ", .Width = 130}
+    Private pillConn As New StatusPill With {.Text = "OFFLINE", .DotColor = Theme.Bad, .Width = 112}
+    Private pillLive As New StatusPill With {.Text = "ECU LIVE", .DotColor = Theme.DimC, .Width = 112}
+    Private pillAfr As New StatusPill With {.Text = "AFR", .DotColor = Theme.DimC, .Width = 70}
+    Private btnConnect As New NeonButton With {.Text = "เชื่อมต่อ", .Width = 120, .Height = 44}
     Private navK As New NavTab With {.Text = "เขียนรอมหลัก", .EnText = "ECU FLASH  ·  K-LINE", .Selected = True}
     Private navRom As New NavTab With {.Text = "ดึงรอม & นิรภัย", .EnText = "ROM & LOCK"}
     Private btnDash As New NavTab With {.Text = "สแกนวิเคราะห์", .EnText = "SMART DIAG"}
@@ -116,7 +116,7 @@ Partial Public Class MainForm
     Private pageKey As New Panel With {.Dock = DockStyle.Fill, .BackColor = Theme.Bg, .Visible = False}
     Private navAll As NavTab()
 
-    Private pages As New Panel With {.Dock = DockStyle.Fill, .BackColor = Theme.Bg, .Padding = New Padding(12, 2, 12, 6)}
+    Private pages As New Panel With {.Dock = DockStyle.Fill, .BackColor = Theme.Bg, .Padding = New Padding(10, 10, 10, 6)}
     Private pageDash As New Panel With {.Dock = DockStyle.Fill, .BackColor = Theme.Bg, .Visible = False}
     Private pageTune As New Panel With {.Dock = DockStyle.Fill, .BackColor = Theme.Bg, .Visible = False}
     Private pageAfr As New Panel With {.Dock = DockStyle.Fill, .BackColor = Theme.Bg, .Visible = False}
@@ -125,7 +125,7 @@ Partial Public Class MainForm
     
     Private pageSet As New Panel With {.Dock = DockStyle.Fill, .BackColor = Theme.Bg, .Visible = False, .AutoScroll = True}
     Private lblFooter As New Label With {.Dock = DockStyle.Bottom, .Height = 24, .ForeColor = Theme.DimC,
-                                         .BackColor = Theme.Bg, .TextAlign = ContentAlignment.MiddleCenter, .Text = "พร้อม"}
+                                         .BackColor = Theme.Outer, .TextAlign = ContentAlignment.MiddleCenter, .Text = "พร้อม"}
 
     ' ================================================================ SETTING
     Private cboPort As ComboBox = DarkCombo(New String() {}, 140)
@@ -148,11 +148,12 @@ Partial Public Class MainForm
     ' ============================================================== ctor
     Public Sub New()
         Text = "Jet ECU Remap HONDA K-line"
-        BackColor = Theme.Bg
+        BackColor = Theme.Outer
         ForeColor = Theme.TextC
         Font = Theme.UiFont(10)
+        Padding = New Padding(14, 0, 14, 4)
         ClientSize = New Size(1440, 860)
-        MinimumSize = New Size(1200, 740)
+        MinimumSize = New Size(1280, 740)
         StartPosition = FormStartPosition.CenterScreen
         DoubleBuffered = True
         Try
@@ -174,10 +175,15 @@ Partial Public Class MainForm
         BuildBottom()
 
         pages.Controls.AddRange(New Control() {pageK, pageRom, pageDiag, pageReset, pageKey, pageSet})
-        Controls.Add(pages)
-        Controls.Add(bottomFrame)
-        Controls.Add(lblFooter)
+        ' ลำดับสำคัญ (การ Dock เริ่มจากตัวท้ายสุดของรายการ): กรอบหลัก = พื้นที่ที่เหลือ, แท็บล่างอยู่ล่างสุดในกรอบ
+        shell.Controls.Add(pages)
+        shell.Controls.Add(bottomFrame)
+        shell.Controls.Add(tabBar)
         pages.BringToFront()
+        Controls.Add(shell)
+        Controls.Add(segBar)
+        Controls.Add(topBar)
+        Controls.Add(lblFooter)
 
         ecu.Log = AddressOf Log
         LoadEcuDbFile()
@@ -210,17 +216,17 @@ Partial Public Class MainForm
 
     ' ============================================================ ตัวช่วยสร้างคอนโทรล
     Private Shared Function DarkText(t As String, w As Integer) As TextBox
-        Return New TextBox With {.Text = t, .Width = w, .BackColor = Theme.PanelC, .ForeColor = Theme.TextC,
+        Return New TextBox With {.Text = t, .Width = w, .BackColor = Theme.InputBg, .ForeColor = Theme.TextC,
                                  .BorderStyle = BorderStyle.FixedSingle, .Margin = New Padding(4, 12, 4, 0)}
     End Function
     Private Shared Function DarkNum(v As Integer, mn As Integer, mx As Integer) As NumericUpDown
         Return New NumericUpDown With {.Minimum = mn, .Maximum = mx, .Value = v, .Width = 90,
-                                       .BackColor = Theme.PanelC, .ForeColor = Theme.TextC,
+                                       .BackColor = Theme.InputBg, .ForeColor = Theme.TextC,
                                        .BorderStyle = BorderStyle.FixedSingle, .Margin = New Padding(4, 12, 4, 0)}
     End Function
     Private Shared Function DarkCombo(items As String(), w As Integer) As ComboBox
         Dim c As New ComboBox With {.DropDownStyle = ComboBoxStyle.DropDownList, .Width = w, .FlatStyle = FlatStyle.Flat,
-                                    .BackColor = Theme.PanelC, .ForeColor = Theme.TextC, .Margin = New Padding(4, 12, 4, 0)}
+                                    .BackColor = Theme.InputBg, .ForeColor = Theme.TextC, .Margin = New Padding(4, 12, 4, 0)}
         c.Items.AddRange(items)
         If c.Items.Count > 0 Then c.SelectedIndex = 0
         Return c
@@ -230,7 +236,7 @@ Partial Public Class MainForm
                                .Margin = New Padding(8, 15, 2, 0)}
     End Function
     Private Function AccentFrame(inner As Control) As Panel
-        Dim f As New Panel With {.Dock = DockStyle.Fill, .BackColor = Theme.Accent, .Padding = New Padding(2)}
+        Dim f As New Panel With {.Dock = DockStyle.Fill, .BackColor = Theme.LineC, .Padding = New Padding(2)}
         inner.Dock = DockStyle.Fill
         f.Controls.Add(inner)
         accentFrames.Add(f)
@@ -239,28 +245,49 @@ Partial Public Class MainForm
 
     ' ================================================================== HEADER
     Private Sub BuildHeader()
-        Dim topBar As New Panel With {.Dock = DockStyle.Top, .Height = 132, .BackColor = Theme.Bg}
-        Dim header As New Panel With {.Dock = DockStyle.Top, .Height = 74, .BackColor = Theme.Bg, .Padding = New Padding(6, 4, 10, 0)}
-        Dim leftF As New FlowLayoutPanel With {.Dock = DockStyle.Left, .AutoSize = True, .WrapContents = False, .BackColor = Theme.Bg}
-        leftF.Controls.AddRange(New Control() {logoPic, titleCtl, pillConn, pillLive})
-        Dim rightF As New FlowLayoutPanel With {.Dock = DockStyle.Right, .AutoSize = True, .WrapContents = False, .BackColor = Theme.Bg,
-                                                .Padding = New Padding(0, 8, 0, 0)}
-        Dim btnPortRef As New NeonButton With {.Text = "↻", .Width = 44, .Height = 46}
-        AddHandler btnPortRef.Click, Sub() RefreshPorts()
-        Dim lblPortTop As New Label With {.Text = "พอร์ต K-line", .AutoSize = True, .ForeColor = Theme.DimC, .Margin = New Padding(4, 18, 2, 0)}
-        rightF.Controls.AddRange(New Control() {btnHdrUpd, lblPortTop, cboPort, btnPortRef, btnConnect})
-        header.Controls.Add(leftF)
-        header.Controls.Add(rightF)
+        ' แถบบนแบบ Jet Honda App: [สถานะ + ชิป] | [โลโก้ + ชื่อ] | [อัปเดต / พอร์ต / เชื่อมต่อ / นาฬิกา]
+        topBar = New Panel With {.Dock = DockStyle.Top, .Height = 70, .BackColor = Theme.Outer, .Padding = New Padding(4, 4, 4, 0)}
+        Dim tl As New TableLayoutPanel With {.Dock = DockStyle.Fill, .ColumnCount = 3, .RowCount = 1, .BackColor = Theme.Outer}
+        tl.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 340))
+        tl.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100))
+        tl.ColumnStyles.Add(New ColumnStyle(SizeType.AutoSize))
+        tl.RowStyles.Add(New RowStyle(SizeType.Percent, 100))
 
-        ' แถบเมนูหลักด้านซ้าย 8 หมวด
+        Dim leftF As New FlowLayoutPanel With {.Dock = DockStyle.Fill, .WrapContents = False, .BackColor = Theme.Outer}
+        leftF.Controls.AddRange(New Control() {pillConn, pillLive, pillAfr})
+
+        Dim brandF As New FlowLayoutPanel With {.AutoSize = True, .AutoSizeMode = AutoSizeMode.GrowAndShrink, .WrapContents = False,
+                                                .Anchor = AnchorStyles.None, .BackColor = Theme.Outer}
+        brandF.Controls.AddRange(New Control() {logoPic, titleCtl})
+
+        Dim btnPortRef As New NeonButton With {.Text = "↻", .Width = 44, .Height = 44}
+        AddHandler btnPortRef.Click, Sub() RefreshPorts()
+        Dim lblPortTop As New Label With {.Text = "พอร์ต", .AutoSize = True, .ForeColor = Theme.DimC, .BackColor = Theme.Outer,
+                                          .Margin = New Padding(10, 18, 2, 0)}
+        btnHdrUpd.Height = 44
+        Dim rightF As New FlowLayoutPanel With {.Dock = DockStyle.Fill, .AutoSize = True, .AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                                                .WrapContents = False, .BackColor = Theme.Outer, .Padding = New Padding(0, 6, 0, 0)}
+        cboPort.Width = 110
+        rightF.Controls.AddRange(New Control() {btnHdrUpd, lblPortTop, cboPort, btnPortRef, btnConnect, lblClock})
+
+        tl.Controls.Add(leftF, 0, 0)
+        tl.Controls.Add(brandF, 1, 0)
+        tl.Controls.Add(rightF, 2, 0)
+        topBar.Controls.Add(tl)
+
+        ' แท็บเมนูแถบล่าง 6 หมวด (แบ่งความกว้างเท่ากัน)
         navAll = New NavTab() {navK, navRom, btnDash, navReset, navKey, btnSet}
-        Dim side As New FlowLayoutPanel With {.Dock = DockStyle.Left, .Width = 232, .BackColor = Theme.Bg, .FlowDirection = FlowDirection.TopDown,
-                                              .WrapContents = False, .Padding = New Padding(8, 6, 0, 0), .AutoScroll = False}
-        side.Controls.AddRange(navAll)
-        Controls.Add(side)
-        topBar.Height = 74
-        topBar.Controls.Add(header)
-        Controls.Add(topBar)
+        tabBar = New TabBarPanel With {.Dock = DockStyle.Bottom, .Height = 76, .Padding = New Padding(6, 4, 6, 0)}
+        Dim tg As New TableLayoutPanel With {.Dock = DockStyle.Fill, .ColumnCount = navAll.Length, .RowCount = 1, .BackColor = Theme.Bg}
+        For k = 0 To navAll.Length - 1
+            tg.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100.0F / navAll.Length))
+        Next
+        tg.RowStyles.Add(New RowStyle(SizeType.Percent, 100))
+        For k = 0 To navAll.Length - 1
+            navAll(k).Dock = DockStyle.Fill
+            tg.Controls.Add(navAll(k), k, 0)
+        Next
+        tabBar.Controls.Add(tg)
 
         AddHandler btnConnect.Click, AddressOf OnConnectClick
         AddHandler btnHdrUpd.Click, AddressOf OnHeaderUpdateClick
@@ -276,8 +303,10 @@ Partial Public Class MainForm
         For Each pg In New Panel() {pageK, pageRom, pageDiag, pageReset, pageKey, pageSet}
             pg.Visible = (pg Is p)
         Next
-        For Each nb In navAll
-            nb.Selected = (nb Is b) : nb.Invalidate()
+        For k = 0 To navAll.Length - 1
+            navAll(k).Selected = (navAll(k) Is b)
+            navAll(k).Invalidate()
+            If navAll(k) Is b Then segBar.Index = k
         Next
         bottomFrame.Visible = (p Is pageK OrElse p Is pageRom OrElse p Is pageReset OrElse p Is pageKey OrElse (p Is pageDiag AndAlso Not pageLive.Visible))
         If p Is pageK Then RefreshLibrary() : RefreshFileCard()
@@ -326,6 +355,8 @@ Partial Public Class MainForm
     Private Sub OnUiTick(sender As Object, e As EventArgs)
         Dim dt = tickClock.Elapsed.TotalSeconds
         tickClock.Restart()
+        Dim clk = DateTime.Now.ToString("HH:mm")
+        If lblClock.Text <> clk Then lblClock.Text = clk
         Dim L = CurrentData()
         Dim hasData = demoOn OrElse (connected AndAlso L IsNot Nothing AndAlso L.Valid)
         Dim liveCol = If(hasData, Theme.Good, Theme.DimC)
@@ -562,7 +593,7 @@ Partial Public Class MainForm
             colorDots(i).Checked = (i = idx)
         Next
         For Each f In accentFrames
-            f.BackColor = Theme.Accent
+            f.BackColor = Theme.LineC
         Next
         txtLog.ForeColor = Theme.Accent2
         InvalidateAll(Me)

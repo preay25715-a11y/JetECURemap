@@ -3,16 +3,17 @@ name: Build and Release Jet ECU Remap
 # วิธีปล่อยเวอร์ชันใหม่: แก้เลข <Version> ใน HondaKLineFlasher.vbproj (+ เขียนหัวข้อ "## vX.Y.Z" ใน CHANGELOG_TH.md)
 # แล้ว push ขึ้น branch main  ->  ถ้ายังไม่มี Release ของเลขนั้น จะ build ตัวติดตั้ง + ออก Release vX.Y.Z ให้เอง
 # ถ้ามี Release เลขนี้อยู่แล้ว (push อย่างอื่น เช่นแก้ README) จะข้าม ไม่ build ซ้ำ
+# push ขึ้น branch อื่น = build ตรวจว่าคอมไพล์ผ่านเท่านั้น ไม่ออก Release
 on:
   push:
-    branches: [main]
+    branches: ['**']
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: release
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -24,7 +25,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Read version and check for an existing release
+      - name: Read version and decide what to do
         id: ver
         shell: bash
         run: |
@@ -34,34 +35,40 @@ jobs:
             exit 1
           fi
           echo "ver=$VER" >> "$GITHUB_OUTPUT"
-          if gh release view "v$VER" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "Release v$VER มีอยู่แล้ว - ข้าม (แก้เลข Version ถ้าจะออกตัวใหม่)"
+          MODE=check
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            if gh release view "v$VER" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              MODE=skip
+              echo "Release v$VER มีอยู่แล้ว - ข้าม (แก้เลข Version ถ้าจะออกตัวใหม่)"
+            else
+              MODE=release
+              echo "จะออก Release v$VER"
+            fi
           else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-            echo "จะออก Release v$VER"
+            echo "branch ที่ไม่ใช่ main - build ตรวจคอมไพล์อย่างเดียว ไม่ออก Release"
           fi
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
 
       - name: Setup .NET 8
-        if: steps.ver.outputs.exists == 'false'
+        if: steps.ver.outputs.mode != 'skip'
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
 
       - name: Publish (self-contained, single file)
-        if: steps.ver.outputs.exists == 'false'
+        if: steps.ver.outputs.mode != 'skip'
         shell: pwsh
         run: |
           dotnet publish HondaKLineFlasher.vbproj -c Release -r win-x86 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish_out
           if ($LASTEXITCODE -ne 0) { throw "dotnet publish ล้มเหลว" }
 
       - name: Install Inno Setup
-        if: steps.ver.outputs.exists == 'false'
+        if: steps.ver.outputs.mode == 'release'
         shell: pwsh
         run: choco install innosetup -y --no-progress
 
       - name: Build installer + SHA-256
-        if: steps.ver.outputs.exists == 'false'
+        if: steps.ver.outputs.mode == 'release'
         shell: pwsh
         run: |
           $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
@@ -75,7 +82,7 @@ jobs:
           Write-Host "SHA-256: $h"
 
       - name: Release notes from CHANGELOG_TH.md
-        if: steps.ver.outputs.exists == 'false'
+        if: steps.ver.outputs.mode == 'release'
         shell: bash
         run: |
           VER="${{ steps.ver.outputs.ver }}"
@@ -84,7 +91,7 @@ jobs:
           cat notes.md
 
       - name: Create GitHub release
-        if: steps.ver.outputs.exists == 'false'
+        if: steps.ver.outputs.mode == 'release'
         shell: bash
         run: |
           VER="${{ steps.ver.outputs.ver }}"

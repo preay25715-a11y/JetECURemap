@@ -1,6 +1,6 @@
 ' ============================================================================
-'  Theme.vb  -  ธีมน้ำเงิน-ดำ + คอนโทรลวาดเอง
-'  (การ์ดนีออน, ปุ่ม, ป้ายสถานะ, กราฟเส้น, แถบความเร็ว, จุดเลือกสี)
+'  Theme.vb  -  ธีมน้ำเงินเข้มแบบเดียวกับ Jet Honda App (v1.5.0) + คอนโทรลวาดเอง
+'  (การ์ด, ปุ่ม, ป้ายสถานะ, กราฟเส้น, แถบความเร็ว) — ขอบเส้นเรียบ มุมมนใหญ่ ไม่เรืองแสง
 ' ============================================================================
 Option Explicit On
 Option Strict Off
@@ -11,20 +11,25 @@ Imports System.Drawing.Text
 Imports System.Windows.Forms
 
 Public Module Theme
-    Public ReadOnly Bg As Color = Color.FromArgb(6, 10, 20)
-    Public ReadOnly PanelC As Color = Color.FromArgb(10, 18, 34)
-    Public ReadOnly Panel2C As Color = Color.FromArgb(14, 26, 48)
-    Public Accent As Color = Color.FromArgb(0, 150, 255)        ' สีหลัก (เปลี่ยนได้ในหน้า SETTING)
-    Public Accent2 As Color = Color.FromArgb(0, 220, 255)       ' สีรอง
-    Public ReadOnly TextC As Color = Color.FromArgb(235, 242, 255)
-    Public ReadOnly DimC As Color = Color.FromArgb(110, 130, 165)
-    Public ReadOnly Good As Color = Color.FromArgb(40, 230, 120)
-    Public ReadOnly Warn As Color = Color.FromArgb(255, 190, 40)
-    Public ReadOnly Bad As Color = Color.FromArgb(255, 60, 70)
+    ' ชุดสีเดียวกับ Jet Honda App (--bg/--panel/--card/--line/--ac/--ac2 ...)
+    Public ReadOnly Outer As Color = Color.FromArgb(5, 10, 20)          ' พื้นหน้าต่างด้านนอกกรอบ (#050a14)
+    Public ReadOnly Bg As Color = Color.FromArgb(10, 20, 38)            ' พื้นในกรอบหลัก/หน้าต่างๆ (#0a1426)
+    Public ReadOnly PanelC As Color = Color.FromArgb(12, 26, 51)        ' พื้นการ์ด (#0c1a33)
+    Public ReadOnly Panel2C As Color = Color.FromArgb(15, 31, 59)       ' พื้นปุ่ม (#0f1f3b)
+    Public ReadOnly LineC As Color = Color.FromArgb(28, 51, 88)         ' เส้นขอบ (#1c3358)
+    Public ReadOnly InputBg As Color = Color.FromArgb(8, 18, 38)        ' พื้นช่องกรอก (#081226)
+    Public ReadOnly ItemBg As Color = Color.FromArgb(9, 22, 48)         ' พื้นรายการไฟล์ (#091630)
+    Public Accent As Color = Color.FromArgb(47, 124, 246)               ' สีหลัก (#2f7cf6)
+    Public Accent2 As Color = Color.FromArgb(140, 200, 255)             ' สีรอง (#8cc8ff)
+    Public ReadOnly TextC As Color = Color.FromArgb(233, 241, 255)
+    Public ReadOnly DimC As Color = Color.FromArgb(125, 147, 184)
+    Public ReadOnly Good As Color = Color.FromArgb(47, 209, 139)
+    Public ReadOnly Warn As Color = Color.FromArgb(255, 176, 32)
+    Public ReadOnly Bad As Color = Color.FromArgb(255, 77, 94)
 
     ' ชุดธีมสี: ชื่อ, สีหลัก, สีรอง
     Public ReadOnly Palettes As Object()() = {
-        New Object() {"น้ำเงิน", Color.FromArgb(0, 150, 255), Color.FromArgb(0, 220, 255)},
+        New Object() {"น้ำเงิน", Color.FromArgb(47, 124, 246), Color.FromArgb(140, 200, 255)},
         New Object() {"ฟ้า", Color.FromArgb(40, 190, 255), Color.FromArgb(150, 235, 255)},
         New Object() {"ม่วง", Color.FromArgb(160, 80, 255), Color.FromArgb(210, 160, 255)},
         New Object() {"แดง", Color.FromArgb(255, 45, 60), Color.FromArgb(255, 130, 90)},
@@ -42,6 +47,12 @@ Public Module Theme
         Return New Font("Segoe UI", size, If(bold, FontStyle.Bold, FontStyle.Regular))
     End Function
 
+    ' สีพื้นที่ปุ่ม/ป้ายควรล้างด้วย = สีพื้นของคอนโทรลแม่ (การ์ด/กรอบหลัก/แถบหัว สีไม่เหมือนกัน)
+    Public Function Under(c As Control) As Color
+        If c.Parent IsNot Nothing Then Return c.Parent.BackColor
+        Return c.BackColor
+    End Function
+
     Public Function RoundRect(r As RectangleF, radius As Single) As GraphicsPath
         Dim p As New GraphicsPath()
         Dim d = Math.Max(1.0F, Math.Min(radius * 2, Math.Min(r.Width, r.Height)))
@@ -53,20 +64,24 @@ Public Module Theme
         Return p
     End Function
 
-    ' วาดกรอบเรืองแสง
+    ' วาดกรอบเส้นเรียบ 1.5px แบบแอป (v1.5.0: ไม่เรืองแสงแล้ว — ชื่อฟังก์ชันคงเดิมเพื่อไม่ต้องแก้ทุกที่)
     Public Sub DrawGlowBorder(g As Graphics, r As RectangleF, radius As Single, c As Color)
-        For i = 4 To 1 Step -1
-            Using pen As New Pen(Color.FromArgb(18 * (5 - i), c), i * 2.2F)
+        Using pen As New Pen(c, 1.5F)
+            Using path = RoundRect(r, radius)
+                g.DrawPath(pen, path)
+            End Using
+        End Using
+    End Sub
+
+    ' แสงฟุ้งนุ่มๆ รอบกรอบที่เลือกอยู่ (แท็บเมนูที่เลือก)
+    Public Sub DrawSoftGlow(g As Graphics, r As RectangleF, radius As Single, c As Color)
+        For i = 3 To 1 Step -1
+            Using pen As New Pen(Color.FromArgb(14 * (4 - i), c), i * 3.0F)
                 Using path = RoundRect(r, radius)
                     g.DrawPath(pen, path)
                 End Using
             End Using
         Next
-        Using pen As New Pen(c, 1.6F)
-            Using path = RoundRect(r, radius)
-                g.DrawPath(pen, path)
-            End Using
-        End Using
     End Sub
 
     Private Function Lerp(stops As Color(), t As Double) As Color
@@ -133,7 +148,7 @@ Public Class NeonCard
     Public Property Unit As String = ""
     Public Property ValueText As String = "--"
     Public Property ValueColor As Color = Theme.TextC
-    Public Property Border As Color = Color.Empty          ' Empty = ใช้สีธีม
+    Public Property Border As Color = Color.Empty          ' Empty = ขอบเส้นปกติ (ใส่สี = ขอบ/ชื่อโทนสีนั้น)
     Public Property BarPercent As Double = -1               ' -1 = ไม่แสดงแถบ
     Public Property MinText As String = ""
     Public Property MaxText As String = ""
@@ -147,60 +162,64 @@ Public Class NeonCard
         Dim g = e.Graphics
         Theme.Smooth(g)
         g.Clear(Theme.Bg)
-        Dim r As New RectangleF(5, 5, Width - 11, Height - 11)
+        Dim r As New RectangleF(4, 4, Width - 9, Height - 9)
         If r.Width < 20 OrElse r.Height < 20 Then Return
-        Dim bc = If(Alarm, Theme.Bad, If(Border.IsEmpty, Theme.Accent, Border))
-        Using br As New LinearGradientBrush(r, Theme.Mix(Theme.Panel2C, bc, 0.08), Theme.PanelC, 90.0F)
-            Using p = Theme.RoundRect(r, 14)
-                g.FillPath(br, p)
+        Dim bc = If(Alarm, Theme.Bad, If(Border.IsEmpty, Theme.LineC, Theme.Mix(Theme.LineC, Border, 0.7)))
+        Using b As New SolidBrush(Theme.PanelC)
+            Using p = Theme.RoundRect(r, 20)
+                g.FillPath(b, p)
             End Using
         End Using
-        Theme.DrawGlowBorder(g, r, 14, bc)
-        Using b As New SolidBrush(bc)
-            g.FillRectangle(b, r.X + 22, r.Y - 1, 60, 4)
-        End Using
-
-        Using f = Theme.NumFont(10.5F), b As New SolidBrush(If(Border.IsEmpty, Theme.DimC, bc))
-            g.DrawString(Title.ToUpper(), f, b, r.X + 18, r.Y + 12)
-            Dim us = g.MeasureString(Unit, f)
-            g.DrawString(Unit, f, b, r.Right - us.Width - 16, r.Y + 12)
-        End Using
+        Theme.DrawGlowBorder(g, r, 20, bc)
 
         Dim hasBar = BarPercent >= 0
         Dim hasMM = (MinText <> "" OrElse MaxText <> "")
-        Dim vs As Single = Math.Max(12, Math.Min(r.Height * If(hasBar AndAlso hasMM, 0.28F, 0.36F), r.Width * 0.18F))
+        Dim titleCol = If(Border.IsEmpty, Color.FromArgb(169, 189, 223), Theme.Mix(Color.FromArgb(169, 189, 223), Border, 0.5))
+        Using f = Theme.UiFont(11), b As New SolidBrush(titleCol)
+            g.DrawString(Title, f, b, r.X + 20, r.Y + 12)
+        End Using
+
+        Dim top As Single = r.Y + 36
+        Dim bottom As Single = r.Bottom - If(hasBar AndAlso hasMM, 58, If(hasBar OrElse hasMM, 36, 12))
+        Dim availH As Single = Math.Max(10.0F, bottom - top)
+        Dim vs As Single = Math.Max(12.0F, Math.Min(availH * 0.5F, r.Width * 0.16F))
         Dim vc = If(Alarm, Theme.Bad, ValueColor)
-        Using f = Theme.NumFont(vs), b As New SolidBrush(vc)
-            Dim sz = g.MeasureString(ValueText, f)
-            Dim shift As Single = If(hasBar AndAlso hasMM, -16, If(hasBar OrElse hasMM, -6, 4))
-            Dim cy = r.Y + r.Height / 2 - sz.Height / 2 + shift
-            Dim cx = r.X + (r.Width - sz.Width) / 2
-            Using gb As New SolidBrush(Color.FromArgb(45, vc))
-                g.DrawString(ValueText, f, gb, cx + 1, cy + 2)
-            End Using
-            g.DrawString(ValueText, f, b, cx, cy)
+        Using f = Theme.NumFont(vs), b As New SolidBrush(vc), fu = Theme.UiFont(Math.Max(9.0F, vs * 0.34F)), bu As New SolidBrush(Color.FromArgb(159, 181, 218))
+            Dim fmt = StringFormat.GenericTypographic
+            Dim sz = g.MeasureString(ValueText, f, 10000, fmt)
+            Dim cy As Single = top + (availH - sz.Height) / 2
+            g.DrawString(ValueText, f, b, r.X + 20, cy, fmt)
+            If Unit <> "" Then
+                g.DrawString(Unit, fu, bu, r.X + 20 + sz.Width + 6, cy + sz.Height * 0.78F - fu.GetHeight(g), fmt)
+            End If
         End Using
 
         If hasBar Then
-            Dim n = 20
-            Dim gap = 3.0F
-            Dim bw = (r.Width - 36 - gap * (n - 1)) / n
-            Dim lit = CInt(Math.Round(BarPercent * n))
-            Dim by = r.Bottom - If(hasMM, 50, 24)
-            For i = 0 To n - 1
-                Dim c = If(i < lit, If(Border.IsEmpty AndAlso ValueColor = Theme.TextC, Theme.GreenRed(i / CDbl(n - 1)), vc), Color.FromArgb(30, 40, 60))
-                Using b As New SolidBrush(c)
-                    Using p = Theme.RoundRect(New RectangleF(r.X + 18 + i * (bw + gap), by, bw, 11), 3)
+            Dim by As Single = r.Bottom - If(hasMM, 46, 24)
+            Dim tw As Single = r.Width - 40
+            Using b As New SolidBrush(Color.FromArgb(20, 40, 74))
+                Using p = Theme.RoundRect(New RectangleF(r.X + 20, by, tw, 8), 4)
+                    g.FillPath(b, p)
+                End Using
+            End Using
+            Dim fw As Single = CSng(Math.Max(0.0, Math.Min(1.0, BarPercent))) * tw
+            If fw >= 8 Then
+                Dim fr As New RectangleF(r.X + 20, by, fw, 8)
+                Dim plain = (ValueColor = Theme.TextC)
+                Dim c1 = If(Alarm, Theme.Bad, If(plain, Theme.Accent, ValueColor))
+                Dim c2 = If(Alarm, Theme.Bad, If(plain, Theme.Accent2, ValueColor))
+                Using b As New LinearGradientBrush(fr, c1, c2, 0.0F)
+                    Using p = Theme.RoundRect(fr, 4)
                         g.FillPath(b, p)
                     End Using
                 End Using
-            Next
+            End If
         End If
         If hasMM Then
-            Using f = Theme.UiFont(11), bmin As New SolidBrush(Theme.Accent2), bmax As New SolidBrush(Theme.Bad)
-                g.DrawString("▼ " & MinText, f, bmin, r.X + 16, r.Bottom - 32)
+            Using f = Theme.UiFont(10.5F), bmin As New SolidBrush(Theme.Accent2), bmax As New SolidBrush(Theme.Bad)
+                g.DrawString("▼ " & MinText, f, bmin, r.X + 18, r.Bottom - 30)
                 Dim s = "▲ " & MaxText
-                g.DrawString(s, f, bmax, r.Right - g.MeasureString(s, f).Width - 14, r.Bottom - 32)
+                g.DrawString(s, f, bmax, r.Right - g.MeasureString(s, f).Width - 16, r.Bottom - 30)
             End Using
         End If
     End Sub
@@ -211,7 +230,8 @@ Public Class NeonButton
     Inherits DbControl
 
     Public Property Selected As Boolean = False
-    Public Property Glow As Color = Color.Empty       ' Empty = ใช้สีธีม
+    Public Property Primary As Boolean = False        ' ปุ่มหลัก (ไล่สีน้ำเงินแบบแอป)
+    Public Property Glow As Color = Color.Empty       ' Empty = สีธีม · ใส่สี = ปุ่มโทนสีนั้น (เขียว/แดง)
     Public Sub Press()
         OnClick(EventArgs.Empty)
     End Sub
@@ -241,49 +261,82 @@ Public Class NeonButton
     Protected Overrides Sub OnPaint(e As PaintEventArgs)
         Dim g = e.Graphics
         Theme.Smooth(g)
-        g.Clear(BackColor)
-        Dim gc = If(Glow.IsEmpty, Theme.Accent, Glow)
-        Dim r As New RectangleF(4, 4, Width - 9, Height - 9)
-        Dim fill = If(Selected, Color.FromArgb(80, gc), If(hover, Color.FromArgb(35, gc), Theme.PanelC))
-        Using b As New SolidBrush(fill)
-            Using p = Theme.RoundRect(r, 9)
-                g.FillPath(b, p)
+        g.Clear(Theme.Under(Me))
+        Dim hasGlow = Not Glow.IsEmpty
+        Dim gc = If(hasGlow, Glow, Theme.Accent)
+        Dim r As New RectangleF(2, 2, Width - 5, Height - 5)
+        If r.Width < 8 OrElse r.Height < 8 Then Return
+        Dim rad As Single = Math.Min(16.0F, r.Height / 2)
+        Dim fill As Color, border As Color, txt As Color = ForeColor
+        If Primary Then
+            fill = Color.FromArgb(29, 79, 176) : border = gc : txt = Color.White
+        ElseIf Selected Then
+            fill = If(hasGlow, Theme.Mix(Theme.Panel2C, gc, 0.3), Color.FromArgb(18, 48, 96)) : border = gc : txt = Color.White
+        ElseIf hasGlow Then
+            fill = Theme.Mix(Theme.Panel2C, gc, If(hover, 0.26, 0.15))
+            border = Theme.Mix(Theme.LineC, gc, If(hover, 0.95, 0.55))
+        Else
+            fill = Theme.Panel2C
+            border = If(hover, Theme.Accent, Theme.LineC)
+        End If
+        If Not Enabled Then
+            fill = Color.FromArgb(70, fill) : border = Color.FromArgb(70, border) : txt = Theme.DimC
+        End If
+        Using p = Theme.RoundRect(r, rad)
+            If Primary Then
+                Dim a As Integer = If(Enabled, 255, 70)
+                Using b As New LinearGradientBrush(r, Color.FromArgb(a, 43, 111, 224), Color.FromArgb(a, 29, 79, 176), 90.0F)
+                    g.FillPath(b, p)
+                End Using
+            Else
+                Using b As New SolidBrush(fill)
+                    g.FillPath(b, p)
+                End Using
+            End If
+            Using pen As New Pen(border, 1.5F)
+                g.DrawPath(pen, p)
             End Using
         End Using
-        Theme.DrawGlowBorder(g, r, 9, If(Enabled, gc, Color.FromArgb(50, 60, 80)))
-        TextRenderer.DrawText(g, Text, Font, Rectangle.Round(r), If(Enabled, ForeColor, Theme.DimC),
+        TextRenderer.DrawText(g, Text, Font, Rectangle.Round(r), txt,
                               TextFormatFlags.HorizontalCenter Or TextFormatFlags.VerticalCenter)
     End Sub
 End Class
 
-' ------------------------------------------------------------- ป้ายสถานะ
+' ------------------------------------------------------------- ป้ายสถานะ (ชิปแบบแอป)
 Public Class StatusPill
     Inherits DbControl
 
     Public Property DotColor As Color = Theme.Bad
 
     Public Sub New()
-        ForeColor = Theme.TextC
-        Font = Theme.NumFont(10)
-        Size = New Size(124, 36)
-        Margin = New Padding(4, 14, 4, 4)
+        ForeColor = Color.FromArgb(199, 214, 239)
+        Font = Theme.UiFont(9.5F, True)
+        Size = New Size(118, 32)
+        Margin = New Padding(0, 15, 8, 0)
     End Sub
 
     Protected Overrides Sub OnPaint(e As PaintEventArgs)
         Dim g = e.Graphics
         Theme.Smooth(g)
-        g.Clear(BackColor)
+        g.Clear(Theme.Under(Me))
         Dim r As New RectangleF(1, 1, Width - 3, Height - 3)
-        Using b As New SolidBrush(Theme.PanelC), pen As New Pen(Color.FromArgb(40, 60, 90))
-            Using p = Theme.RoundRect(r, r.Height / 2 - 1)
-                g.FillPath(b, p) : g.DrawPath(pen, p)
+        Dim lit = (DotColor = Theme.Good OrElse DotColor = Theme.Warn OrElse DotColor = Theme.Bad)
+        Dim bc = If(lit, Theme.Mix(Theme.LineC, DotColor, 0.45), Theme.LineC)
+        Using pen As New Pen(bc, 1.3F)
+            Using p = Theme.RoundRect(r, r.Height / 2)
+                g.DrawPath(pen, p)
             End Using
         End Using
-        Using gb As New SolidBrush(Color.FromArgb(70, DotColor)), b As New SolidBrush(DotColor)
-            g.FillEllipse(gb, 10, Height / 2.0F - 9, 18, 18)
-            g.FillEllipse(b, 14, Height / 2.0F - 5, 10, 10)
+        Dim cy As Single = Height / 2.0F
+        If lit Then
+            Using gb As New SolidBrush(Color.FromArgb(60, DotColor))
+                g.FillEllipse(gb, 9, cy - 8, 16, 16)
+            End Using
+        End If
+        Using b As New SolidBrush(DotColor)
+            g.FillEllipse(b, 13, cy - 4, 8, 8)
         End Using
-        TextRenderer.DrawText(g, Text, Font, New Rectangle(32, 0, Width - 36, Height), ForeColor,
+        TextRenderer.DrawText(g, Text, Font, New Rectangle(28, 0, Width - 32, Height), ForeColor,
                               TextFormatFlags.VerticalCenter Or TextFormatFlags.Left)
     End Sub
 End Class
@@ -321,13 +374,13 @@ Public Class LiveChart
         Dim r As New RectangleF(5, 5, Width - 11, Height - 11)
         If r.Width < 50 OrElse r.Height < 80 Then Return
         Using b As New SolidBrush(Theme.PanelC)
-            Using p = Theme.RoundRect(r, 14)
+            Using p = Theme.RoundRect(r, 20)
                 g.FillPath(b, p)
             End Using
         End Using
-        Theme.DrawGlowBorder(g, r, 14, Theme.Accent)
+        Theme.DrawGlowBorder(g, r, 20, Theme.LineC)
         Dim plot As New RectangleF(r.X + 20, r.Y + 40, r.Width - 40, r.Height - 60)
-        Using pen As New Pen(Color.FromArgb(28, 40, 64))
+        Using pen As New Pen(Color.FromArgb(24, 44, 78))
             For i = 0 To 4
                 Dim y = plot.Y + plot.Height * i / 4
                 g.DrawLine(pen, plot.X, y, plot.Right, y)
@@ -374,18 +427,18 @@ Public Class SpeedBar
         Dim r As New RectangleF(5, 5, Width - 11, Height - 11)
         If r.Width < 100 Then Return
         Using b As New SolidBrush(Theme.PanelC)
-            Using p = Theme.RoundRect(r, 14)
+            Using p = Theme.RoundRect(r, 20)
                 g.FillPath(b, p)
             End Using
         End Using
-        Theme.DrawGlowBorder(g, r, 14, Theme.Accent)
+        Theme.DrawGlowBorder(g, r, 20, Theme.LineC)
         Dim txtW = 230.0F
         Dim area As New RectangleF(r.X + 22, r.Y + 16, r.Width - txtW - 40, r.Height - 50)
         Dim n = 48, gap = 4.0F
         Dim bw = (area.Width - gap * (n - 1)) / n
         Dim lit = CInt(Math.Round(Math.Min(1, Value / MaxValue) * n))
         For i = 0 To n - 1
-            Using b As New SolidBrush(If(i < lit, Theme.GreenRed(i / CDbl(n - 1)), Color.FromArgb(32, 40, 58)))
+            Using b As New SolidBrush(If(i < lit, Theme.GreenRed(i / CDbl(n - 1)), Color.FromArgb(22, 42, 76)))
                 Using p = Theme.RoundRect(New RectangleF(area.X + i * (bw + gap), area.Y, bw, area.Height), 3)
                     g.FillPath(b, p)
                 End Using
@@ -461,7 +514,7 @@ Public Class NeonProgress
         g.Clear(If(Parent IsNot Nothing, Parent.BackColor, Theme.Bg))
         Dim r As New RectangleF(2, 4, Width - 5, Height - 9)
         If r.Width < 20 OrElse r.Height < 6 Then Return
-        Using b As New SolidBrush(Color.FromArgb(20, 30, 52))
+        Using b As New SolidBrush(Color.FromArgb(20, 40, 74))
             Using p = Theme.RoundRect(r, 8)
                 g.FillPath(b, p)
             End Using
@@ -474,7 +527,6 @@ Public Class NeonProgress
                 End Using
             End Using
         End If
-        Theme.DrawGlowBorder(g, r, 8, Theme.Accent)
         TextRenderer.DrawText(g, Text, Theme.UiFont(10, True), Rectangle.Round(r), Theme.TextC,
                               TextFormatFlags.HorizontalCenter Or TextFormatFlags.VerticalCenter)
     End Sub
