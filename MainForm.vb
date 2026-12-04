@@ -155,10 +155,13 @@ Partial Public Class MainForm
         MinimumSize = New Size(1280, 740)
         StartPosition = FormStartPosition.CenterScreen
         DoubleBuffered = True
+        Dim appIco As System.Drawing.Icon = Nothing
         Try
-            Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath)
+            appIco = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath)
         Catch
         End Try
+        If appIco Is Nothing Then appIco = AppAssets.LogoIcon()
+        If appIco IsNot Nothing Then Icon = appIco
         Directory.CreateDirectory(libDir)
 
         BuildHeader()

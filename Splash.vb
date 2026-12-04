@@ -87,6 +87,20 @@ Public Module AppAssets
         End Get
     End Property
 
+    ' ไอคอนหน้าต่างจากโลโก้ (สำรอง กรณีดึงไอคอนจากตัว .exe ไม่ได้)
+    Public Function LogoIcon() As System.Drawing.Icon
+        Try
+            Using img = LoadLogo()
+                If img Is Nothing Then Return Nothing
+                Using bmp As New Bitmap(img, New Size(48, 48))
+                    Return System.Drawing.Icon.FromHandle(bmp.GetHicon())
+                End Using
+            End Using
+        Catch
+            Return Nothing
+        End Try
+    End Function
+
     ' โหลดรูปโดยไม่ล็อกไฟล์ (custom_logo.png ก่อน ถ้าไม่มีใช้ logo.png)
     Public Function LoadLogo() As Image
         For Each p In New String() {CustomLogoPath, DefaultLogoPath}

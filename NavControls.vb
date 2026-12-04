@@ -276,3 +276,106 @@ Public Class RingButton
         End Using
     End Sub
 End Class
+
+' ---------------------------------------------------------------- หลอด % สถานะงาน ดูด/อัด
+' บรรทัดบน: ชื่อขั้นตอน (ซ้าย) + เปอร์เซ็นต์ใหญ่ (ขวา) · กลาง: หลอด · ล่าง: รายละเอียด (KB / ความเร็ว / เวลา)
+Public Class OpProgress
+    Inherits DbControl
+
+    Private _phase As String = "พร้อม"
+    Private _phaseColor As Color = Theme.DimC
+    Private _pct As Double = 0          ' 0..1 · ค่าลบ = ยังไม่ทราบขนาด (วิ่งเป็นแถบเลื่อน)
+    Private _detail As String = ""
+
+    Public Property Phase As String
+        Get
+            Return _phase
+        End Get
+        Set(v As String)
+            If _phase <> v Then _phase = v : Invalidate()
+        End Set
+    End Property
+    Public Property PhaseColor As Color
+        Get
+            Return _phaseColor
+        End Get
+        Set(v As Color)
+            _phaseColor = v : Invalidate()
+        End Set
+    End Property
+    Public Property Percent As Double
+        Get
+            Return _pct
+        End Get
+        Set(v As Double)
+            _pct = v : Invalidate()
+        End Set
+    End Property
+    Public Property Detail As String
+        Get
+            Return _detail
+        End Get
+        Set(v As String)
+            If _detail <> v Then _detail = v : Invalidate()
+        End Set
+    End Property
+
+    Public Sub New()
+        Size = New Size(340, 84)
+        Margin = New Padding(2, 4, 2, 4)
+    End Sub
+
+    Protected Overrides Sub OnPaint(e As PaintEventArgs)
+        Dim g = e.Graphics
+        Theme.Smooth(g)
+        g.Clear(Theme.Under(Me))
+        If Width < 120 Then Return
+        ' เปอร์เซ็นต์ (ขวาบน)
+        Dim pctTxt = If(_pct < 0, "…", $"{Math.Floor(Math.Min(1.0, _pct) * 100):0}%")
+        Dim pw = 84
+        Using fp = Theme.NumFont(18)
+            TextRenderer.DrawText(g, pctTxt, fp, New Rectangle(Width - pw, 0, pw, 32), Theme.TextC,
+                                  TextFormatFlags.Right Or TextFormatFlags.VerticalCenter)
+        End Using
+        ' ชื่อขั้นตอน (ซ้ายบน)
+        Using fh = Theme.UiFont(10.5F, True)
+            TextRenderer.DrawText(g, _phase, fh, New Rectangle(0, 0, Width - pw, 32), _phaseColor,
+                                  TextFormatFlags.Left Or TextFormatFlags.VerticalCenter Or TextFormatFlags.EndEllipsis)
+        End Using
+        ' หลอด
+        Dim tr As New RectangleF(1, 36, Width - 3, 16)
+        Using b As New SolidBrush(Color.FromArgb(20, 40, 74))
+            Using p = Theme.RoundRect(tr, 8)
+                g.FillPath(b, p)
+            End Using
+        End Using
+        Dim c1 As Color = Theme.Accent, c2 As Color = Theme.Accent2
+        If _phaseColor = Theme.Good Then
+            c1 = Theme.Mix(Theme.Good, Color.Black, 0.25) : c2 = Theme.Good
+        ElseIf _phaseColor = Theme.Bad Then
+            c1 = Theme.Mix(Theme.Bad, Color.Black, 0.25) : c2 = Theme.Bad
+        ElseIf _phaseColor = Theme.Warn Then
+            c1 = Theme.Mix(Theme.Warn, Color.Black, 0.25) : c2 = Theme.Warn
+        End If
+        Dim fr As RectangleF
+        If _pct < 0 Then
+            Dim bw As Single = tr.Width * 0.3F
+            Dim t As Double = ((Environment.TickCount And &H7FFFFFFF) Mod 1400) / 1400.0
+            fr = New RectangleF(tr.X + CSng((tr.Width - bw) * t), tr.Y, bw, tr.Height)
+        ElseIf _pct > 0 Then
+            fr = New RectangleF(tr.X, tr.Y, CSng(Math.Max(16, tr.Width * Math.Min(1.0, _pct))), tr.Height)
+        End If
+        If fr.Width > 1 Then
+            Using b As New LinearGradientBrush(fr, c1, c2, 0.0F)
+                Using p = Theme.RoundRect(fr, 8)
+                    g.FillPath(b, p)
+                End Using
+            End Using
+        End If
+        ' รายละเอียด
+        Using fd = Theme.UiFont(9)
+            TextRenderer.DrawText(g, _detail, fd, New Rectangle(0, 56, Width, 24), Theme.DimC,
+                                  TextFormatFlags.Left Or TextFormatFlags.VerticalCenter Or TextFormatFlags.EndEllipsis)
+        End Using
+    End Sub
+End Class

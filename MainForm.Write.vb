@@ -76,7 +76,7 @@ Partial Public Class MainForm
         chkAdv.ForeColor = Theme.DimC : chkAdv.AutoSize = True
         AddHandler chkAdv.CheckedChanged, Sub() adv.Visible = chkAdv.Checked
 
-        fWriteCard.Controls.Add(VBox(steps, lblFileName, lblFileInfo, lblBinId, lblMatch,
+        fWriteCard.Controls.Add(VBox(writeBar, steps, lblFileName, lblFileInfo, lblBinId, lblMatch,
                                      chkSafe1, chkSafe2, chkSafe3, lblAutoOffsets, btnWriteGo, cancelW, chkAdv, adv))
 
         txtCkFlash.Text = txtCkOffset.Text

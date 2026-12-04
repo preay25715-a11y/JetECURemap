@@ -21,6 +21,7 @@ UninstallDisplayIcon={app}\JetECURemap.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+ChangesAssociations=yes   ; ให้ Windows รีเฟรชไอคอนหลังติดตั้ง (กันไอคอนทางลัด/แถบงานค้างเป็นรูปเดิม)
 ArchitecturesInstallIn64BitMode=
 
 [Tasks]

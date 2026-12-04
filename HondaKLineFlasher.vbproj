@@ -6,7 +6,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>HondaKLineFlasher</RootNamespace>
     <AssemblyName>JetECURemap</AssemblyName>
-    <Version>1.5.4</Version>
+    <Version>1.5.5</Version>
     <Product>Jet ECU Remap</Product>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <StartupObject>HondaKLineFlasher.Program</StartupObject>

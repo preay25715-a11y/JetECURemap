@@ -31,6 +31,16 @@ Partial Public Class MainForm
                                         .BorderStyle = BorderStyle.None, .Font = New Font("Consolas", 9.5F),
                                         .BackColor = Theme.PanelC, .ForeColor = Theme.Accent2}
     Private bottomFrame As NeonFrame
+
+    ' หลอด % สถานะ ดูด/อัด บนการ์ดหน้า FLASH (ใช้ข้อมูลชุดเดียวกับแถบล่าง)
+    Private readBar As New OpProgress With {.Phase = "พร้อมดูดไฟล์", .Detail = "กด ⬇ ดูดไฟล์ ECU เพื่อเริ่ม"}
+    Private writeBar As New OpProgress With {.Phase = "พร้อมอัดไฟล์", .Detail = "เลือกไฟล์ + ติ๊กเช็คลิสต์ แล้วกด ⬆ อัดไฟล์ ECU"}
+    Private opKind As Integer = 0            ' 1 = ดูดไฟล์, 2 = อัดไฟล์, 0 = งานอื่น (ไม่ขึ้นหลอด)
+    Private opEnded As Boolean = True
+    Private opDone As Integer = 0
+    Private opTotal As Integer = 0
+    Private opPhase As String = ""
+    Private opPhaseColor As Color = Theme.DimC
     Private btnCancel As New NeonButton With {.Text = "ยกเลิก", .Width = 110, .Enabled = False, .Glow = Theme.Warn}
 
     ' ข้อมูล ECU ที่อ่านได้ล่าสุด (แสดงทั้งหน้าดูดไฟล์/อัดไฟล์)
@@ -215,7 +225,11 @@ Partial Public Class MainForm
         AddHandler btnCancel.Click, Sub() If opCts IsNot Nothing Then opCts.Cancel()
         Dim t As New System.Windows.Forms.Timer With {.Interval = 250}
         AddHandler t.Tick, Sub()
-                               If opClock.IsRunning Then lblTimer.Text = opClock.Elapsed.ToString("mm\:ss")
+                               If opClock.IsRunning Then
+                                   lblTimer.Text = opClock.Elapsed.ToString("mm\:ss")
+                                   PushOpBar()
+                                   If opKind = 1 Then readBar.Invalidate() Else If opKind = 2 Then writeBar.Invalidate()
+                               End If
                            End Sub
         t.Start()
     End Sub
@@ -445,6 +459,7 @@ Partial Public Class MainForm
             spdKBs = (done - spdLastBytes) / 1024.0 / spdClock.Elapsed.TotalSeconds
             spdLastBytes = done : spdClock.Restart()
         End If
+        opDone = done : opTotal = total
         If total > 0 Then
             prg.Value = done / CDbl(total)
             Dim eta = If(spdKBs > 0.1, TimeSpan.FromSeconds((total - done) / 1024.0 / spdKBs).ToString("mm\:ss"), "--:--")
@@ -455,6 +470,7 @@ Partial Public Class MainForm
             prg.Text = $"{done / 1024.0:0.00} KB   ·   {spdKBs:0.0} KB/s"
         End If
         prg.Invalidate()
+        PushOpBar()
     End Sub
 
     Private Sub SetState(txt As String, c As Color)
@@ -462,6 +478,37 @@ Partial Public Class MainForm
             BeginInvoke(New Action(Of String, Color)(AddressOf SetState), txt, c) : Return
         End If
         lblProgTitle.Text = txt : lblProgTitle.ForeColor = c
+        opPhase = txt : opPhaseColor = c
+        ' ขั้นตอนใหม่ (ลบแฟลช/เขียน/ตรวจ) = เริ่มนับ % ใหม่ ; ผลสุดท้าย (สำเร็จ/ผิดพลาด/ยกเลิก) คง % เดิมไว้
+        If opKind <> 0 AndAlso Not opEnded AndAlso c <> Theme.Good AndAlso c <> Theme.Bad Then opDone = 0 : opTotal = 0
+        PushOpBar()
+    End Sub
+
+    ' อัปเดตหลอด % บนการ์ดดูด/อัด จากสถานะล่าสุด
+    Private Sub PushOpBar()
+        Dim bar As OpProgress = If(opKind = 1, readBar, If(opKind = 2, writeBar, Nothing))
+        If bar Is Nothing Then Return
+        Dim parts As New List(Of String)
+        Dim pct As Double
+        If opTotal > 1 Then
+            pct = Math.Min(1.0, opDone / CDbl(opTotal))
+            Dim eta = If(spdKBs > 0.1 AndAlso Not opEnded, TimeSpan.FromSeconds(Math.Max(0, (opTotal - opDone) / 1024.0 / spdKBs)).ToString("mm\:ss"), "")
+            parts.Add($"{opDone / 1024.0:0.0} / {opTotal / 1024.0:0.0} KB")
+            If Not opEnded AndAlso spdKBs > 0.05 Then parts.Add($"{spdKBs:0.0} KB/s")
+            If eta <> "" Then parts.Add("เหลือ " & eta)
+        ElseIf opTotal = 0 AndAlso opDone > 0 Then
+            pct = -1                                  ' ยังไม่ทราบขนาดรวม (ดูด AUTO)
+            parts.Add($"อ่านแล้ว {opDone / 1024.0:0.0} KB")
+            If spdKBs > 0.05 Then parts.Add($"{spdKBs:0.0} KB/s")
+        Else
+            pct = 0
+        End If
+        If opPhaseColor = Theme.Good Then pct = 1.0
+        If opClock.Elapsed.TotalSeconds >= 1 Then parts.Add("ใช้เวลา " & opClock.Elapsed.ToString("mm\:ss"))
+        bar.Phase = If(opPhase = "", "กำลังทำงาน", opPhase)
+        bar.PhaseColor = If(opPhaseColor = Theme.DimC, Theme.Accent2, opPhaseColor)
+        bar.Percent = pct
+        bar.Detail = String.Join("  ·  ", parts)
     End Sub
 
     Private Function GetChecksumOffset(len As Integer) As Integer
@@ -486,20 +533,27 @@ Partial Public Class MainForm
         StopLive()
         opCts = New CancellationTokenSource()
         Dim token = opCts.Token
-        SetState(title & "...", Theme.Accent2)
-        SetProgress(0, 1)
+        opKind = If(title.Contains("ดูด"), 1, If(title.Contains("เขียน") OrElse title.Contains("อัด"), 2, 0))
+        opEnded = False
+        opDone = 0 : opTotal = 0 : opPhase = "" : opPhaseColor = Theme.Accent2
         opClock.Restart()
         spdClock.Restart() : spdLastBytes = 0 : spdKBs = 0
+        SetState(title & "...", Theme.Accent2)
+        SetProgress(0, 1)
         Try
             Await Task.Run(Sub() work(token))
         Catch ex As OperationCanceledException
             Log("ยกเลิกแล้ว")
+            opEnded = True
             SetState("ยกเลิกแล้ว", Theme.Warn)
         Catch ex As Exception
             Log("ผิดพลาด: " & ex.Message)
+            opEnded = True
             SetState("ผิดพลาด: " & ex.Message, Theme.Bad)
         Finally
             opClock.Stop()
+            opEnded = True
+            PushOpBar()
             busy = False
             SetOpButtons(True)
             If connected Then StartLive()

@@ -119,7 +119,7 @@ Partial Public Class MainForm
         AddHandler txtReadStart.TextChanged, Sub() If txtStart.Text <> txtReadStart.Text Then txtStart.Text = txtReadStart.Text
         AddHandler txtStart.TextChanged, Sub() If txtReadStart.Text <> txtStart.Text Then txtReadStart.Text = txtStart.Text
 
-        fReadCard.Controls.Add(VBox(topRow, lblReadState, lblSz, chipRow, btnReadGo, btns2, chkDouble, chkOpenTune, chkAdvRead, adv))
+        fReadCard.Controls.Add(VBox(readBar, topRow, lblReadState, lblSz, chipRow, btnReadGo, btns2, chkDouble, chkOpenTune, chkAdvRead, adv))
 
         AddHandler btnReadId.Click, Sub() RunOp("อ่านข้อมูล ECU", AddressOf DoReadId)
         AddHandler btnReadGo.Click, AddressOf OnReadClick
