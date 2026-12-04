@@ -94,7 +94,7 @@ Partial Public Class MainForm
                                             .BackColor = Theme.Outer, .Margin = New Padding(0, 8, 8, 0)}
     Private topBar As Panel                           ' แถบหัวโปรแกรม
     Private segBar As New SegBar()                    ' แถบ 6 ช่องใต้หัว (ช่องที่สว่าง = หน้าปัจจุบัน)
-    Private shell As New ShellPanel()                 ' กรอบหลักมุมมน (หน้าต่างๆ + แท็บล่าง)
+    Private shell As New ShellPanel With {.Dock = DockStyle.Fill}                 ' กรอบหลักมุมมน (หน้าต่างๆ + แท็บล่าง)
     Private tabBar As TabBarPanel                     ' แท็บเมนูแถบล่าง
     Private lblClock As New Label With {.AutoSize = True, .Font = Theme.NumFont(15), .ForeColor = Color.FromArgb(199, 214, 239),
                                         .BackColor = Theme.Outer, .Text = DateTime.Now.ToString("HH:mm"), .Margin = New Padding(10, 14, 6, 0)}
