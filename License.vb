@@ -37,7 +37,7 @@ Public Class LicenseInfo
 End Class
 
 Public NotInheritable Class LicenseManager
-    Friend Const PublicKeyB64 As String = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAER5vs9p53HwiRIbXu1kXXbZW+Ld1vejXmq91p0VZFj778u1jomLXjTVVGYmaO1Nq0Zyo7lHEDNtd4EWM8AecQSw=="
+    Friend Const PublicKeyB64 As String = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE0KF7bRMBwEpP+Z7CzORa1aLoMaZq0sO/AtdSkGgj6uVa8RepTGhPpM6knkoDgVBseFoTOAa76ZS7X01yIQyMAA=="
 
     Public Shared ReadOnly Property DirPath As String
         Get
@@ -101,8 +101,9 @@ Public NotInheritable Class LicenseManager
             End Using
             Dim f = Encoding.UTF8.GetString(payload).Split("|"c)
             If f.Length < 4 Then r.Message = "คีย์เสียหาย" : Return r
+            If f(1) <> "Jet ECU Remap" Then r.Message = "คีย์นี้ไม่ใช่ของ Jet ECU Remap" : Return r
             If f(0) <> MachineId().Replace("-", "") Then r.Message = "คีย์นี้ไม่ใช่ของเครื่องนี้" : Return r
-            r.Plan = If(f(1) = "FULL", LicPlan.Full, LicPlan.KLine)
+            r.Plan = LicPlan.Full
             If f(2) <> "0" Then r.Expiry = Date.ParseExact(f(2), "yyyyMMdd", Globalization.CultureInfo.InvariantCulture)
             r.Name = f(3)
             If r.Expiry <> Date.MinValue Then
